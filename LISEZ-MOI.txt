@@ -1,0 +1,41 @@
+8BPT V5 - obtenir l'APK avec GitHub (rien à installer sur le PC)
+
+1. Sur github.com : "New repository", nom 8bpt, puis "Create repository".
+2. Cliquer "uploading an existing file" et glisser : le dossier www,
+   package.json, capacitor.config.json. Valider avec "Commit changes".
+3. "Add file" > "Create new file". Nom : .github/workflows/apk.yml
+   Coller le contenu du fichier apk.yml du zip, puis "Commit changes".
+   (Le dossier .github est caché : le créer ainsi évite de l'oublier.)
+4. Onglet "Actions" > "APK" : attendre la coche verte.
+5. Ouvrir l'exécution, télécharger "8BPT-apk" (un zip contenant app-debug.apk).
+6. Copier l'APK sur le téléphone, l'ouvrir, autoriser l'installation.
+
+Note : c'est un APK de test (debug). Il faudra peut-être désinstaller
+l'ancienne version avant d'installer un APK reconstruit.
+
+V5 - onglet Indicateurs > INDICATEURS
+RSI, SMA, EMA, Ichimoku, TMA, MACD, Bollinger, Fibonacci, Stochastique, ATR, Volume (ticks), ADX.
+Activer = attacher au graphique. Retirer = toucher la croix sous le graphique. 3 fenêtres maximum sous le prix.
+
+V6
+- Appui long : réticule avec les valeurs (toucher pour le fermer). Pincer : zoom.
+- Bouton crayon : lignes horizontales et de tendance, gomme (enregistrées par actif).
+- Bouton cadre : plein écran. Le paysage passe en affichage compact.
+- Indicateurs > Modèles : enregistrer et recharger un ensemble d'indicateurs.
+- Alertes : journal des signaux, vérifiés après 20 bougies.
+
+V7
+- État de connexion : point vert (en ligne), jaune (connexion), rouge (déconnecté ou erreur).
+- Tout se réduit : titres des blocs, petits boutons ▲▼, bouton ≡ du graphique, titre 8BPT, titre des fenêtres sous le prix.
+
+V8
+- Indicateurs > Offre / Demande : zones avant les fortes impulsions (bougies clôturées).
+- Indicateurs > Structure : BOS, CHoCH, HH/HL/LH/LL.
+
+V9
+- Curseur sous le graphique : vers la gauche = historique ; à droite du repère = vide après la dernière bougie. ">>" revient au prix actuel.
+
+V10
+- Échelle verticale : glisser sur l'axe des prix (molette sur ordinateur). AUTO ou double appui pour revenir.
+- Onglet Scanner : tous les actifs Boom et Crash, en M1, M5, M15 ou H1.
+- Indicateurs > FVG et Order Block.

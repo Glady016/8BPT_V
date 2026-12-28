@@ -1,0 +1,1729 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>8BPT</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0f0f1b;color:#e8f0ff;font-family:"Courier New",monospace;font-weight:bold}
+body{display:flex;flex-direction:column;gap:8px;padding:8px;height:100dvh}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
+h1{font-size:20px;letter-spacing:3px;color:#ffd23f;text-shadow:3px 3px 0 #7a3b00}
+#status{font-size:12px;border:3px solid currentColor;padding:3px 8px}
+nav{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-size:13px;background:#24244a;color:#e8f0ff;border:3px solid #6b6ba8;box-shadow:3px 3px 0 #000;padding:7px 10px;cursor:pointer}
+button.on{background:#ffd23f;color:#0f0f1b;border-color:#fff}
+button:active{transform:translate(3px,3px);box-shadow:none}
+#price{font-size:26px}
+#info{font-size:12px;color:#9a9ad0;min-height:15px}
+#box{flex:1;min-width:0;min-height:200px;border:3px solid #6b6ba8;background:#141428;overflow:hidden;position:relative}
+select,input{font:inherit;font-size:13px;background:#24244a;color:#e8f0ff;border:3px solid #6b6ba8;padding:5px}
+select#sym{flex:1;min-width:160px}
+input[type=number]{width:58px}
+input[type=color]{width:40px;height:32px;padding:2px}
+#cfg{display:none;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;border:3px solid #6b6ba8;padding:8px}
+#cfg.open{display:flex}
+#cfg label{display:flex;gap:4px;align-items:center}
+#toast{display:none;border:3px solid;padding:6px 10px;font-size:15px}
+canvas{position:absolute;left:0;top:0;image-rendering:pixelated;touch-action:none;cursor:grab}
+
+:root{--or:#e8b04a;--or2:#ffd86b;--nuit:#1b1838}
+body{background:linear-gradient(#171338,#2b2466 60%,#16302e);padding:8px 8px 0}
+main{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.view{display:none}.view.on{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}
+button,select,input{background:var(--nuit);border-color:var(--or);border-radius:0}
+button.on{background:#4a3a16;color:#fff;border-color:var(--or2);box-shadow:0 0 8px 2px var(--or2)}
+#box{border-color:var(--or);background:rgba(20,18,48,.92)}
+.panel{background:var(--nuit);border:3px solid var(--or);box-shadow:inset 0 0 0 2px #000,3px 3px 0 #000;padding:10px;display:flex;flex-direction:column;gap:10px}
+.panel h2{font-size:15px;color:var(--or2)}
+.panel label{display:flex;gap:6px;align-items:center;font-size:13px;flex-wrap:wrap}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#cfg{display:flex;flex-direction:column;gap:10px;overflow-y:auto;border:0;padding:0 3px 8px 0}
+#log{overflow-y:auto;flex:1;list-style:none;display:flex;flex-direction:column;gap:6px}
+#log li{background:var(--nuit);border:3px solid;padding:8px;font-size:13px}
+footer{display:flex;justify-content:center;gap:8px;padding:26px 4px calc(8px + env(safe-area-inset-bottom))}
+footer button{flex:1;max-width:150px;position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0 4px 6px;box-shadow:inset 0 0 0 2px #000,3px 3px 0 #000;
+ clip-path:none}
+footer button.on{box-shadow:0 0 10px 3px var(--or2),inset 0 0 0 2px #000}
+footer canvas{position:static;width:48px;height:48px;margin-top:-22px;image-rendering:pixelated;cursor:pointer}
+#badge{display:none;position:absolute;top:-16px;right:14%;background:#e0233b;color:#fff;border:2px solid #000;border-radius:50%;min-width:22px;height:22px;line-height:18px;font-size:12px}
+#fx{pointer-events:none;cursor:default}
+
+/* ---- V3 : décor pixelfx ---- */
+body{background:#0c1016;position:relative}
+#bg{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:bottom;image-rendering:pixelated;z-index:-1;cursor:default}
+body{isolation:isolate}
+header{display:grid;grid-template-columns:44px 1fr auto;gap:6px;align-items:end}
+header .title{display:flex;justify-content:center;align-items:flex-end;gap:10px}
+header canvas{position:static;image-rendering:pixelated;cursor:default}
+h1{font-size:26px}
+select#sym{flex:none;width:100%;min-height:36px}
+#tfs{display:flex;gap:6px;overflow-x:auto;padding:2px 4px 6px 2px}
+#tfs button{flex:1;min-width:42px;padding:6px 4px}
+#tools{position:absolute;left:6px;top:6px;display:flex;gap:6px;z-index:2}
+#tools button{padding:3px 9px;opacity:.85}
+#loader{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none;image-rendering:pixelated;z-index:1;cursor:default;pointer-events:none}
+#box.loading #loader{display:block}
+#bolt{position:absolute;display:none;pointer-events:none;image-rendering:pixelated;z-index:1;cursor:default}
+.panel{position:relative}
+.panel::before,.panel::after{content:"";position:absolute;top:-6px;width:9px;height:9px;background:var(--or2);border:2px solid #000}
+.panel::before{left:-6px}.panel::after{right:-6px}
+footer canvas{width:auto;height:46px;margin-top:-22px}
+.credit{font-size:11px;color:#9a9ad0;text-align:center}
+
+/* ---- V4 : réglages accessibles ---- */
+#v-ind{gap:8px}
+.seg{display:flex;gap:6px;overflow-x:auto;padding:2px 3px 5px 2px}
+.seg button{flex:1;min-width:42px;min-height:40px}
+.pane{display:none;flex-direction:column;gap:12px;padding-top:6px}.pane.on{display:flex}
+#cfg{width:100%;max-width:520px;margin:0 auto;flex:1;min-height:0}
+#cfg .panel{flex:none}
+#cfg button,#cfg select{min-height:44px}
+#cfg select{width:100%}
+#cfg input[type=checkbox]{appearance:none;width:46px;height:26px;border:3px solid #6b6ba8;background:#000;position:relative;flex:none;padding:0}
+#cfg input[type=checkbox]::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;background:#6b6ba8}
+#cfg input[type=checkbox]:checked{border-color:#3ddc84}
+#cfg input[type=checkbox]:checked::after{left:22px;background:#3ddc84}
+.line{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.line>span{flex:1;font-size:13px}
+#cfg .step{width:44px;font-size:22px;padding:0}
+#cfg input[type=number]{width:58px;height:44px;text-align:center;font-size:18px;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button{display:none}
+#cfg input[type=color]{width:44px;height:44px}
+.big{font-size:26px;color:var(--or2)}
+.stats{display:grid;grid-template-columns:1fr auto;gap:6px 10px;font-size:13px}
+.stats b{text-align:right;color:var(--or2)}
+.note{font-size:12px;color:#b9b9e0;font-weight:normal;line-height:1.4}
+
+/* ---- V5 : indicateurs ---- */
+#subs button{font-size:11px;padding:4px 3px;min-width:0}
+#legend{display:flex;gap:6px;overflow-x:auto;padding:0 4px 4px 0;flex:none}
+#legend:empty{display:none}
+#legend button{flex:none;font-size:11px;padding:5px 8px;box-shadow:2px 2px 0 #000}
+.ind label.line{flex:1;cursor:pointer;justify-content:flex-start;flex-wrap:nowrap}
+.ind label span{flex:1}.ind b{font-size:15px;display:block}.ind small{font-size:11px;color:#9a9ad0;font-weight:normal}
+.ind.on{box-shadow:0 0 8px 1px var(--or2),inset 0 0 0 2px #000}
+#indmsg{color:var(--or2)}#indmsg:empty{display:none}
+
+/* ---- V6 ---- */
+#tools{right:6px;flex-wrap:wrap;gap:4px;pointer-events:none}
+#tools button{pointer-events:auto;padding:0 6px;min-width:32px;height:32px;display:flex;align-items:center;justify-content:center}
+#drawbar{position:absolute;left:6px;bottom:6px;right:6px;display:none;flex-wrap:wrap;gap:4px;z-index:3}
+#drawbar.on{display:flex}#drawbar button{font-size:11px;padding:6px 7px}
+#help{width:100%;font-size:11px;color:var(--or2);text-shadow:1px 1px 0 #000}
+#read{display:none;position:absolute;top:44px;z-index:2;pointer-events:none;background:rgba(10,10,24,.9);border:2px solid var(--or);padding:4px 6px;font-size:11px;line-height:1.35;white-space:pre;max-width:80%;overflow:hidden}
+#models{display:flex;flex-direction:column;gap:6px}#models .load{flex:1}
+#mname{flex:1;min-width:0;min-height:44px}
+#v-log{overflow-y:auto}
+#v-log>*{flex:none}
+#log{overflow:visible;flex:none}
+#log li small{display:block;color:#e8f0ff;font-weight:normal;font-size:12px}
+#jstats{display:flex;flex-direction:column;gap:10px}#jstats b{font-size:13px}
+body.full header,body.full #sym,body.full #info,body.full #legend,body.full footer,body.full #v-chart>div:not(#box):not(#tfs):not(#toast):not(#scrollrow){display:none}
+body.full{padding:4px}
+body.full #toast{position:fixed;left:8px;right:8px;bottom:8px;z-index:5;background:#141428}
+@media (orientation:landscape) and (max-height:500px){
+  header,#info{display:none}
+  body{padding:4px 4px 0;gap:4px}
+  #v-chart{gap:4px}
+  #v-chart.on{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto minmax(0,1fr) auto;column-gap:8px}
+  #v-chart>*{grid-column:1/-1}
+  #sym{grid-column:1;grid-row:1}
+  #v-chart>div:not([id]){grid-column:2;grid-row:1;align-self:center}
+  #tfs{grid-row:2}#tfs button{padding:3px}
+  #box{grid-row:3;min-height:0}
+  #toast{grid-row:3;align-self:end;z-index:4;background:#141428}
+  #legend{grid-row:4}
+  footer{padding:2px 4px}
+  footer button{flex-direction:row;justify-content:center;padding:3px}
+  footer canvas{display:none}
+  #badge{top:-4px}
+  body.full #sym,body.full #legend,body.full footer,body.full #v-chart>div:not([id]){display:none}
+  body.full #v-chart.on{grid-template-rows:auto minmax(0,1fr)}
+  body.full #tfs{grid-row:1}body.full #box{grid-row:2}
+}
+
+/* ---- V7 : point d'état et blocs repliables ---- */
+header{grid-template-columns:22px 1fr 22px;align-items:center}
+#status{display:block;width:18px;height:18px;padding:0;border:3px solid #000;border-radius:50%;background:currentColor;box-shadow:0 0 8px 2px currentColor;justify-self:center}
+header .title{cursor:pointer;align-items:center}
+body.f-head header canvas{display:none}body.f-head h1{font-size:15px}
+.mini{font-size:11px;padding:3px 8px;min-height:28px;min-width:32px;box-shadow:2px 2px 0 #000;flex:none}
+#v-chart>div:not([id]){display:flex;align-items:center;gap:8px}
+#ctx{display:none;font-size:12px;color:#9a9ad0}
+#fctrl{margin-left:auto}
+body.f-ctrl #sym,body.f-ctrl #tfs{display:none}body.f-ctrl #ctx{display:inline}
+body.f-tools #tools button:not(#ftools){display:none}
+#under{display:flex;gap:6px;align-items:flex-start}
+#under>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+body.f-under #legend,body.f-under #info{display:none}body.f-under #under{justify-content:flex-end}body.f-under #under>div{display:none}
+#ffoot{align-self:center;margin-bottom:-6px;min-height:22px;padding:0 16px}
+body.f-foot footer{padding-top:8px}body.f-foot footer canvas{display:none}
+body.f-foot footer button{padding:6px 4px;flex-direction:row;justify-content:center}body.f-foot #badge{top:-8px}
+[data-fold]>h2,[data-fold]>.ftitle{cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:28px}
+[data-fold]>h2::after,[data-fold]>.ftitle::after{content:"▲";font-size:11px;color:var(--or2)}
+[data-fold].fold>h2::after,[data-fold].fold>.ftitle::after{content:"▼"}
+[data-fold].fold>:not(h2):not(.ftitle){display:none!important}
+.ind.fold>:not(:first-child){display:none!important}
+body.full #ffoot{display:none}
+/* le point reste visible en plein écran et en paysage */
+body.full header{display:block;position:fixed;top:4px;right:4px;z-index:6}body.full header>:not(#status){display:none}
+@media (orientation:landscape) and (max-height:500px){ header{display:block;position:fixed;top:4px;right:4px;z-index:6} header>:not(#status){display:none} #v-chart>div:not([id]){padding-right:26px} #under{grid-row:4} #ffoot{display:none} body.full #under{display:none} }
+
+/* ---- V9 : curseur de décalage ---- */
+#scrollrow{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex:none}
+#scroll{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:30px;border:0;padding:0;cursor:pointer;touch-action:none;
+ background:linear-gradient(var(--or2),var(--or2)) 80% 50%/2px 18px no-repeat,linear-gradient(#6b6ba8,#6b6ba8) 0 50%/100% 6px no-repeat}
+#scroll::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:22px;background:var(--or2);border:3px solid #000;box-shadow:inset 0 0 0 3px var(--or)}
+#scroll::-moz-range-thumb{width:24px;height:16px;border-radius:0;background:var(--or2);border:3px solid #000}
+body.f-scroll #scroll{display:none}
+body.full #tfs{padding-right:28px}
+body.full #v-chart>#scrollrow{display:flex}
+@media (orientation:landscape) and (max-height:500px){
+  #v-chart.on{grid-template-rows:auto auto minmax(0,1fr) auto auto}
+  #scrollrow{grid-row:4}#v-chart>#under{grid-row:5}
+  body.full #v-chart.on{grid-template-rows:auto minmax(0,1fr) auto}
+  body.full #v-chart>#scrollrow{grid-row:3}
+}
+
+/* ---- V10 ---- */
+#auto{position:absolute;left:6px;display:none;z-index:2}
+#v-scan{overflow-y:auto}#v-scan>*{flex:none}
+#scanlist{display:flex;flex-direction:column;gap:6px}
+.srow{display:flex;justify-content:space-between;gap:8px;text-align:left;width:100%;padding:8px}
+.srow span:last-child{text-align:right}
+.srow b{display:block;font-size:14px}.srow small{display:block;font-size:11px;color:#9a9ad0;font-weight:normal}
+.srow.fresh{box-shadow:0 0 8px 1px var(--or2)}
+#slive{appearance:none;width:46px;height:26px;border:3px solid #6b6ba8;background:#000;position:relative;flex:none;padding:0}
+#slive::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;background:#6b6ba8}
+#slive:checked{border-color:#3ddc84}#slive:checked::after{left:22px;background:#3ddc84}
+footer{gap:5px;padding-left:0;padding-right:0}footer button{font-size:11px;min-width:0;padding-left:0;padding-right:0}
+</style>
+</head>
+<body>
+<canvas id="bg" data-fx="fireflies"></canvas>
+<main>
+<header><span></span><div class="title" role="button" tabindex="0" aria-label="Réduire ou développer l'en-tête"><canvas data-fx="torch" style="height:62px"></canvas><h1>8BPT</h1><canvas data-fx="torch" data-off="23" style="height:62px"></canvas></div><span id="status" role="status" aria-label="Connexion"></span></header>
+<section class="view on" id="v-chart">
+<select id="sym" aria-label="Actif"><option value="BOOM1000">Boom 1000 Index</option><option value="CRASH1000">Crash 1000 Index</option></select>
+<div id="tfs"><button data-g="60" class="on">M1</button><button data-g="300">M5</button><button data-g="900">M15</button><button data-g="1800">M30</button><button data-g="3600">H1</button><button data-g="14400">H4</button><button data-g="86400">D1</button></div>
+<div><span id="price">----</span> <span id="chg"></span><span id="ctx"></span><button class="mini" id="fctrl" aria-label="Actif et unités de temps">▲</button></div>
+<div id="toast"></div>
+<div id="box" class="loading"><div id="tools"><button id="ftools" aria-label="Boutons du graphique">≡</button><button id="goset">IND</button><button id="zout">−</button><button id="zin">+</button><button id="live">&gt;&gt;</button><button id="draw" aria-label="Lignes"><svg viewBox="0 0 8 8" width="14" height="14" fill="currentColor" shape-rendering="crispEdges"><path d="M5 0h2v1h1v2H7v1H6V3H5V2H4V1h1zM3 2h2v1h1v2H5v1H4v1H3v1H0V5h1V4h1V3h1z"/></svg></button><button id="full" aria-label="Plein écran"><svg viewBox="0 0 8 8" width="14" height="14" fill="currentColor" shape-rendering="crispEdges"><path d="M0 0h3v1H1v2H0zM5 0h3v3H7V1H5zM0 5h1v2h2v1H0zM7 5h1v3H5V7h2z"/></svg></button></div><div id="read"></div><button id="auto" class="mini">AUTO</button><div id="drawbar"><div id="help" role="status"></div><button data-tool="h">HORIZONTALE</button><button data-tool="t">TENDANCE</button><button data-tool="del">GOMME</button><button id="wipe">TOUT</button></div><canvas id="loader" data-fx="portal" style="height:120px"></canvas><canvas id="bolt" style="height:170px"></canvas><canvas id="cv"></canvas><canvas id="fx"></canvas></div>
+<div id="scrollrow"><input type="range" id="scroll" min="0" max="1000" value="800" aria-label="Décaler le graphique"><button class="mini" id="fscroll" aria-label="Curseur de décalage">▼</button></div>
+<div id="under"><div><div id="legend"></div>
+<div id="info"></div></div><button class="mini" id="funder" aria-label="Légende et détails">▼</button></div>
+</section>
+<section class="view" id="v-ind">
+<div class="seg" id="itf"><button data-itf="60">M1</button><button data-itf="300">M5</button><button data-itf="900">M15</button><button data-itf="1800">M30</button><button data-itf="3600">H1</button><button data-itf="14400">H4</button><button data-itf="86400">D1</button></div>
+<div class="seg" id="subs"><button data-p="set" class="on">TEMA</button><button data-p="ind">INDICATEURS</button><button data-p="alr">SIGNAUX</button><button data-p="tool">OUTILS</button></div>
+<div id="cfg">
+<div class="pane on" id="p-set">
+<div class="panel" data-fold="tema"><h2>TEMA <span id="tfname"></span></h2>
+<div class="line"><input type="checkbox" id="on0" aria-label="Afficher Rapide"><span>Rapide</span><input type="color" id="c0"><button class="step" data-step="p0:-1">−</button><input type="number" id="p0" min="1" max="500"><button class="step" data-step="p0:1">+</button></div>
+<div class="line"><input type="checkbox" id="on1" aria-label="Afficher Moyenne"><span>Moyenne</span><input type="color" id="c1"><button class="step" data-step="p1:-1">−</button><input type="number" id="p1" min="1" max="500"><button class="step" data-step="p1:1">+</button></div>
+<div class="line"><input type="checkbox" id="on2" aria-label="Afficher Lente"><span>Lente</span><input type="color" id="c2"><button class="step" data-step="p2:-1">−</button><input type="number" id="p2" min="1" max="500"><button class="step" data-step="p2:1">+</button></div>
+</div>
+<div class="panel" data-fold="pre"><h2>Préréglages</h2><div class="seg"><button data-pre="3,5,13">3·5·13</button><button data-pre="4,5,6">4·5·6</button><button data-pre="5,8,13">5·8·13</button></div></div>
+<button id="def">PAR DÉFAUT</button>
+</div>
+<div class="pane" id="p-ind">
+<p class="note">Active un indicateur pour l'attacher au graphique (3 fenêtres au maximum sous le prix). Réglages communs à toutes les unités de temps.</p>
+<button id="indshow">VOIR LE GRAPHIQUE</button>
+<p class="note" id="indmsg" role="status"></p>
+<div class="panel" data-fold="models"><h2>Modèles</h2><div class="line"><input id="mname" maxlength="20" placeholder="Nom (ex. Boom M1)" aria-label="Nom du modèle"><button id="msave">SAUVER</button></div><div id="models"></div></div>
+<div class="pane on" id="indlist"></div>
+<button id="indclear">TOUT RETIRER</button>
+</div>
+<div class="pane" id="p-alr">
+<div class="panel" data-fold="sig"><h2>Signaux</h2>
+<label>Mode</label><select id="mode"><option value="auto">Auto (Boom: Bull / Crash: Crash)</option><option value="both">Bull + Crash</option><option value="bull">Bull uniquement</option><option value="crash">Crash uniquement</option></select><label>Anti-spike</label><select id="filt"><option value="v301">v3.01 (14 × 3)</option><option value="v302">v3.02 (médiane 50 × 6)</option><option value="off">Désactivé</option></select>
+<label class="line"><span>Crânes sur le graphique</span><input type="checkbox" id="sig"></label>
+</div>
+<div class="panel" data-fold="alr"><h2>Alertes</h2>
+<label class="line"><span>Alerte de l'unité affichée</span><input type="checkbox" id="snd"></label>
+<label class="line"><span>Surveiller M5</span><input type="checkbox" id="w300"></label><label class="line"><span>Surveiller M15</span><input type="checkbox" id="w900"></label><label class="line"><span>Surveiller H1</span><input type="checkbox" id="w3600"></label>
+<button id="test">TEST SON</button></div>
+</div>
+<div class="pane" id="p-tool">
+<div class="panel" data-fold="cd"><h2>Clôture de la bougie</h2><div class="big" id="cd">--:--</div></div>
+<div class="panel" data-fold="spk"><h2>Suivi des spikes</h2><div class="stats" id="spk"></div>
+<p class="note">Spike : bougie plus de 3 × plus grande que la moyenne des 14 précédentes. L'attente écoulée ne prédit pas le prochain.</p></div>
+<div class="panel" data-fold="bt"><h2>Test des signaux</h2><button id="run">ANALYSER L'HISTORIQUE</button><div class="stats" id="bt"></div>
+<p class="note">Compare les signaux suivis d'un spike dans les 20 bougies à la même mesure sur une bougie prise au hasard.</p></div>
+</div>
+<p class="credit">Animations : pixelfx © 2026 Patch, Hugo Duprez (licence MIT)</p>
+</div>
+</section>
+<section class="view" id="v-scan">
+<div class="seg"><button data-stf="60">M1</button><button data-stf="300">M5</button><button data-stf="900">M15</button><button data-stf="3600">H1</button></div>
+<div class="panel" data-fold="scan"><h2>Scanner Boom / Crash</h2>
+<label class="line"><span>Continuer et alerter hors de cet écran</span><input type="checkbox" id="slive"></label>
+<p class="note">Signaux TEMA avec les réglages de l'unité choisie, sur bougies clôturées. Touche un actif pour l'ouvrir. Fonctionne seulement app ouverte.</p></div>
+<div id="scanlist"></div>
+</section>
+<section class="view" id="v-log"><div class="panel" data-fold="journal"><h2>Journal des signaux</h2><div id="jstats"></div>
+<p class="note">Seuls les signaux apparus pendant que l'app était ouverte sont notés. Chacun est vérifié après 20 bougies, puis comparé à une bougie prise au hasard.</p><button id="jclear">EFFACER LE JOURNAL</button></div><div class="panel" data-fold="hist"><h2>Historique</h2><ul id="log"></ul></div></section>
+</main>
+<button class="mini" id="ffoot" aria-label="Barre de navigation">▼</button>
+<footer>
+  <button data-v="chart" class="on"><canvas data-fx="coin"></canvas>Trading</button>
+  <button data-v="ind"><canvas id="ic-chest"></canvas>Indicateurs</button>
+  <button data-v="scan"><canvas data-fx="portal"></canvas>Scanner</button>
+  <button data-v="log"><canvas id="ic-alert"></canvas>Alertes<span id="badge"></span></button>
+</footer>
+
+<script>
+"use strict";
+const URL_WS = "wss://api.derivws.com/trading/v1/options/ws/public";
+const PIX = 2;            // taille d'un "pixel" du graphique
+const MAX = 2000;         // bougies gardées en mémoire
+const COL = {up:"#3ddc84", down:"#ff4d6d", grid:"#2a2a52", txt:"#9a9ad0", line:"#ffd23f"};
+
+// Police bitmap 3x5
+const FONT = {"0":"111101101101111","1":"010110010010111","2":"111001111100111","3":"111001111001111",
+"4":"101101111001001","5":"111100111001111","6":"111100111101111","7":"111001001001001",
+"8":"111101111101111","9":"111101111001111",
+"A":"010101111101101","B":"110101110101110","C":"011100100100011","D":"110101101101110","E":"111100110100111",
+"F":"111100110100100","G":"011100101101011","H":"101101111101101","I":"111010010010111","J":"001001001101010",
+"K":"101101110101101","L":"100100100100111","M":"101111111101101","N":"110101101101101","O":"010101101101010",
+"P":"110101110100100","R":"110101110101101","S":"011100010001110","T":"111010010010010","U":"101101101101111",
+"V":"101101101101010","X":"101101010101101","Y":"101101010010010","%":"101001010100101","+":"000010111010000",".":"000000000000010",":":"000010000010000","-":"000000111000000"};
+
+const $ = id => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d");
+let symbol = "BOOM1000", gran = 60, candles = [], offset = 0, step = 4;
+let ws = null, pingT = null, retryT = null, delay = 1000, lastMsg = 0;
+
+// ---- TEMA (sur les clôtures) ----
+function ema(v, n){ const k = 2 / (n + 1); let e = v[0]; return v.map(x => e += k * (x - e)); }
+function tema(v, n){ const a = ema(v, n), b = ema(a, n), c = ema(b, n); return a.map((x, i) => 3 * x - 3 * b[i] + c[i]); }
+// +1 = BULL, -1 = CRASH, 0 = rien. L = [rapide, moyenne, lente]
+// BULL : la rapide croise au-dessus de la moyenne ET la moyenne est au-dessus de la lente
+function signals(L, warm){
+  const [f, m, sl] = L;
+  return f.map((x, i) => {
+    if (i <= warm) return 0;
+    if (f[i - 1] <= m[i - 1] && f[i] > m[i] && m[i] > sl[i]) return 1;
+    if (f[i - 1] >= m[i - 1] && f[i] < m[i] && m[i] < sl[i]) return -1;
+    return 0;
+  });
+}
+// Anti-spike : la bougie du signal est-elle elle-même un spike ?
+function isSpike(list, i, filt){
+  if (filt === "off") return false;
+  const n = filt === "v302" ? 50 : 14, k = filt === "v302" ? 6 : 3;
+  if (i < n) return false;
+  const rg = list.slice(i - n, i).map(c => c.h - c.l);
+  let ref;
+  if (filt === "v302"){ rg.sort((a, b) => a - b); ref = (rg[n / 2 - 1] + rg[n / 2]) / 2; }
+  else ref = rg.reduce((a, b) => a + b, 0) / n;
+  return list[i].h - list[i].l > k * ref;
+}
+function allowed(dir, sym = symbol){
+  const mode = G.mode !== "auto" ? G.mode : /^BOOM/.test(sym) ? "bull" : /^CRASH/.test(sym) ? "crash" : "both";
+  return mode === "both" || (mode === "bull") === (dir > 0);
+}
+function analyse(list, c, sym = symbol){
+  const closes = list.map(k => k.c), L = c.ma.map(m => tema(closes, m.p));
+  return {L, sig:signals(L, 3 * Math.max(...c.ma.map(m => m.p))).map((d, i) => d && allowed(d, sym) && !isSpike(list, i, G.filt) ? d : 0)};
+}
+
+// ---- Alerte ----
+let audio = null, toastT = null;
+function unlockAudio(){
+  try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {}
+}
+document.addEventListener("pointerdown", unlockAudio);
+function beep(dir){
+  if (!audio) return;
+  (dir > 0 ? [660, 880, 1320] : [880, 660, 440]).forEach((hz, i) => {
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * 0.13;
+    o.type = "square"; o.frequency.value = hz; g.gain.value = 0.15;
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.11);
+  });
+}
+function notify(dir, g = gran, sym = symbol){
+  const el = $("toast");
+  el.textContent = (dir > 0 ? "▲ BULL  " : "▼ CRASH  ") + nameOf(sym) + "  " + TF[g] + "  " + hhmm(Date.now() / 1000);
+  el.style.color = dir > 0 ? COL.up : COL.down; el.style.display = "block";
+  clearTimeout(toastT); toastT = setTimeout(() => { el.style.display = "none"; draw(); }, 15000);
+  logSignal(el.textContent, el.style.color);
+  strike();
+  beep(dir);
+}
+// la bougie vient de clôturer : signal définitif
+function checkAlert(){
+  const s = analyse(candles, cfg).sig[candles.length - 1];
+  if (!s) return;
+  record(candles, candles.length - 1, s, gran, cfg);
+  if (cfg.alert) notify(s);
+}
+
+// ---- Réglages, mémorisés par unité de temps ----
+const defaults = g => {
+  const p = g === 60 ? [3,5,13] : g === 300 ? [4,5,6] : [5,8,13];
+  return {ma:["#4dd9ff","#ffd23f","#d37bff"].map((c, i) => ({on:true, p:p[i], c})), sig:true, alert:true};
+};
+const TF = {60:"M1", 300:"M5", 900:"M15", 1800:"M30", 3600:"H1", 14400:"H4", 86400:"D1"};
+let cfg, G = {mode:"auto", filt:"v301", w:{300:true, 900:true, 3600:true}};
+try { G = {...G, ...JSON.parse(localStorage.getItem("8bpt_global"))}; } catch (e) {}
+function readCfg(g){
+  let c = defaults(g);
+  try { const s = JSON.parse(localStorage.getItem("8bpt_" + g)); if (s && s.ma && s.ma.length === 3) c = {...c, ...s}; } catch (e) {}
+  return c;
+}
+function loadCfg(){
+  cfg = readCfg(gran); syncTf();
+  $("sig").checked = cfg.sig; $("snd").checked = cfg.alert;
+  $("mode").value = G.mode; $("filt").value = G.filt;
+  for (const g in G.w) $("w" + g).checked = G.w[g];
+  cfg.ma.forEach((m, i) => { $("on" + i).checked = m.on; $("p" + i).value = m.p; $("c" + i).value = m.c; });
+}
+function saveCfg(){
+  const num = (id, d) => Math.max(1, Math.min(500, Math.round(+$(id).value) || d));
+  cfg = {sig:$("sig").checked, alert:$("snd").checked,
+         ma:cfg.ma.map((m, i) => ({on:$("on" + i).checked, p:num("p" + i, m.p), c:$("c" + i).value}))};
+  G = {mode:$("mode").value, filt:$("filt").value, w:{300:$("w300").checked, 900:$("w900").checked, 3600:$("w3600").checked}};
+  try { localStorage.setItem("8bpt_" + gran, JSON.stringify(cfg)); localStorage.setItem("8bpt_global", JSON.stringify(G)); } catch (e) {}
+  startWatchers(); draw();
+}
+
+// ---- Surveillance multi-unités de temps (une connexion par slot) ----
+let watchers = [];
+function watch(g){
+  let sock, ping, timer, list = [], seen = 0, dead = false;
+  function open(){
+    sock = new WebSocket(URL_WS); seen = Date.now();
+    sock.onopen = () => {
+      sock.send(JSON.stringify({ticks_history:symbol, end:"latest", count:500, style:"candles", granularity:g, subscribe:1}));
+      ping = setInterval(() => { if (Date.now() - seen > 30000) sock.close(); else sock.send(JSON.stringify({ping:1})); }, 10000);
+    };
+    sock.onmessage = e => {
+      seen = Date.now();
+      const m = JSON.parse(e.data);
+      if (m.msg_type === "candles") { list = m.candles.map(c => toCandle(c, c.epoch)); resolve(list, g); }
+      else if (m.msg_type === "ohlc" && list.length){
+        const k = toCandle(m.ohlc, m.ohlc.open_time), last = list[list.length - 1];
+        if (k.t === last.t) list[list.length - 1] = k;
+        else if (k.t > last.t){
+          const wc = readCfg(g), d = analyse(list, wc).sig[list.length - 1];
+          if (d) record(list, list.length - 1, d, g, wc);
+          // l'unité affichée a déjà sa propre alerte
+          if (d && !(g === gran && cfg.alert)) notify(d, g);
+          list.push(k); if (list.length > MAX) list.shift();
+          resolve(list, g);
+        }
+      }
+    };
+    sock.onclose = () => { clearInterval(ping); if (!dead) timer = setTimeout(open, 5000); };
+  }
+  open();
+  return {stop(){ dead = true; clearInterval(ping); clearTimeout(timer); sock.onmessage = sock.onopen = sock.onclose = null; sock.close(); }};
+}
+function startWatchers(){
+  watchers.forEach(w => w.stop());
+  watchers = Object.keys(G.w).filter(g => G.w[g]).map(g => watch(+g));
+}
+
+function status(t, c){ $("box").classList.toggle("loading", t === "CONNEXION" || t === "HORS LIGNE"); $("status").title = t; $("status").setAttribute("aria-label", t); $("status").style.color = c; }
+
+function connect(){
+  clearTimeout(retryT); clearInterval(pingT);
+  if (ws){ ws.onclose = ws.onmessage = ws.onopen = null; ws.close(); }
+  status("CONNEXION", "#ffd23f");
+  const sock = ws = new WebSocket(URL_WS);
+  lastMsg = Date.now();
+  sock.onopen = () => {
+    if (!gotSymbols) sock.send(JSON.stringify({active_symbols:"brief"}));
+    sock.send(JSON.stringify({ticks_history:symbol, end:"latest", count:1000, style:"candles", granularity:gran, subscribe:1}));
+    pingT = setInterval(() => {
+      if (Date.now() - lastMsg > 30000) return retry();   // flux figé
+      sock.send(JSON.stringify({ping:1}));
+    }, 10000);
+  };
+  sock.onmessage = e => { lastMsg = Date.now(); onData(JSON.parse(e.data)); };
+  sock.onclose = retry;
+}
+
+function retry(){
+  clearInterval(pingT); clearTimeout(retryT);
+  if (ws){ ws.onclose = ws.onmessage = ws.onopen = null; ws.close(); ws = null; }
+  status("HORS LIGNE", "#ff4d6d");
+  retryT = setTimeout(connect, delay);
+  delay = Math.min(delay * 2, 15000);
+}
+
+const toCandle = (c, t) => ({t:Number(t), o:+c.open, h:+c.high, l:+c.low, c:+c.close});
+
+let gotSymbols = false, decimals = 3;
+const pips = {};
+const MARKETS = {synthetic_index:"Indices synthétiques", forex:"Forex", cryptocurrency:"Cryptos", commodities:"Matières premières", indices:"Indices boursiers"};
+
+function fillSymbols(list){
+  const groups = {};
+  for (const a of list){
+    const code = a.underlying_symbol || a.symbol;
+    if (!code) continue;
+    const pip = +(a.pip_size ?? a.pip);
+    if (pip > 0) pips[code] = pip < 1 ? Math.round(-Math.log10(pip)) : pip;
+    (groups[a.market || "autres"] ||= []).push([code, a.underlying_symbol_name || a.display_name || code]);
+  }
+  const keys = Object.keys(groups).sort((a, b) => (b === "synthetic_index") - (a === "synthetic_index"));
+  if (!keys.length) return;
+  $("sym").replaceChildren(...keys.map(k => {
+    const g = document.createElement("optgroup"); g.label = MARKETS[k] || k;
+    g.append(...groups[k].sort((a, b) => a[1].localeCompare(b[1], "fr", {numeric:true})).map(([v, n]) => new Option(n, v)));
+    return g;
+  }));
+  $("sym").value = symbol;
+  gotSymbols = true;
+  if (scanWanted()) setTimeout(startScan); decimals = pips[symbol] ?? 3;
+}
+
+function onData(m){
+  if (m.error){ status("ERREUR", "#ff4d6d"); $("info").textContent = m.error.code + " : " + m.error.message; return; }
+  if (m.msg_type === "active_symbols"){ fillSymbols(m.active_symbols); if (candles.length) draw(); return; }
+  if (m.msg_type === "candles"){
+    candles = m.candles.map(c => toCandle(c, c.epoch));
+    resolve(candles, gran);
+  } else if (m.msg_type === "ohlc"){
+    const k = toCandle(m.ohlc, m.ohlc.open_time), last = candles[candles.length - 1];
+    if (last && last.t === k.t) candles[candles.length - 1] = k;
+    else if (!last || k.t > last.t){
+      if (last) checkAlert();
+      candles.push(k);
+      if (offset > 0) offset++;          // ne pas déplacer la vue
+      if (candles.length > MAX) candles.shift();
+      if (last) resolve(candles, gran);
+    }
+  } else return;
+  delay = 1000;
+  status("EN DIRECT", "#3ddc84");
+  draw();
+}
+
+function text(s, x, y, color){
+  ctx.fillStyle = color;
+  for (const ch of s){
+    const g = FONT[ch];
+    if (g) for (let i = 0; i < 15; i++) if (g[i] === "1") ctx.fillRect(x + i % 3, y + (i / 3 | 0), 1, 1);
+    x += 4;
+  }
+}
+
+const hhmm = t => new Date(t * 1000).toTimeString().slice(0, 5);
+const p2 = n => String(n).padStart(2, "0");
+const jour = t => { const d = new Date(t * 1000); const u = gran >= 86400;   // bougie D1 : jour UTC, sinon heure locale
+  return p2(u ? d.getUTCDate() : d.getDate()) + "." + p2((u ? d.getUTCMonth() : d.getMonth()) + 1); };
+// axe : heure jusqu'à M30, date à partir de H1
+const label = t => gran < 3600 ? hhmm(t) : jour(t);
+
+const GEM = ["00100","01110","11111","01110","00100"];
+function sprite(map, x, y, color){
+  ctx.fillStyle = color;
+  map.forEach((_, r) => { const row = map[r];
+    for (let i = 0; i < row.length; i++) if (row[i] === "1") ctx.fillRect(x + i, y + r, 1, 1); });
+}
+let frame = 0;
+function drawSignals(sig, view, start, y, plotW, plotH, bw){
+  let latest = -1;
+  for (let i = sig.length - 2; i >= 0; i--) if (sig[i]){ latest = i; break; }   // bougies clôturées seulement
+  view.forEach((k, i) => {
+    const j = start + i, s = sig[j];
+    if (!s || j === candles.length - 1) return;
+    const prev = candles.slice(Math.max(0, j - 20), j);
+    const off = Math.round((y(0) - y(0.3 * prev.reduce((a, c) => a + c.h - c.l, 0) / prev.length)));
+    const x = plotW - (view.length - i) * step + (bw >> 1) - 2;
+    const color = j === latest ? [s > 0 ? COL.up : COL.down, "#ffffff"][frame % 2] : s > 0 ? COL.up : COL.down;
+    const gy = s > 0 ? y(k.l) + off + 1 : y(k.h) - off - 6;
+    if (skullOk) marks.push({x:(x + 2.5) * PIX, y:(s > 0 ? y(k.l) : y(k.h)) * PIX, dir:s, latest:j === latest, i:j});
+    else sprite(GEM, x, Math.max(0, Math.min(plotH - 5, gy)), color);
+  });
+}
+setInterval(() => { if (!document.hidden && cfg.sig && candles.length){ frame++; draw(); } }, 250);
+
+const ichiAhead = w => IND.on.includes("ichi") ? Math.min(val("ichi", "k"), Math.floor(w / step / 4)) : 0;
+let maxBlank = 0, maxBack = 0;
+// curseur : 80 % pour l'historique, 20 % pour le décalage à droite
+function syncScroll(){
+  $("scroll").value = offset >= 0 ? Math.round(800 * (1 - (maxBack ? offset / maxBack : 0))) : Math.round(800 + 200 * (-offset / (maxBlank || 1)));
+}
+function draw(){
+  const box = $("box");
+  if (!box.clientHeight) return;
+  marks = []; geo = null;
+  const W = Math.floor(box.clientWidth / PIX), H = Math.floor(box.clientHeight / PIX);
+  if (cv.width !== W || cv.height !== H){
+    cv.width = W; cv.height = H;
+    cv.style.width = W * PIX + "px"; cv.style.height = H * PIX + "px";
+  }
+  ctx.clearRect(0, 0, W, H);
+  if (!candles.length){ $("read").style.display = "none"; return; }
+
+  const axis = 44, plotW = W - axis;
+  const subs = IND.on.filter(i => byId[i].sub);
+  const STRIP = 11, open = subs.filter(i => !fold["p:" + i]).length;
+  const room = H - 10 - STRIP * (subs.length - open);
+  const paneH = open ? Math.floor(room * [0.28, 0.23, 0.19][open - 1]) : 0;
+  const heights = subs.map(i => fold["p:" + i] ? STRIP : paneH);
+  const plotH = H - 10 - heights.reduce((a, c) => a + c, 0);       // zone du prix
+  // place à droite pour le nuage Ichimoku (projeté dans le futur)
+  const ahead = ichiAhead(plotW);
+  maxBlank = Math.floor(plotW / step * 0.7);
+  maxBack = Math.max(0, candles.length - Math.floor((plotW - ahead * step) / step));
+  offset = Math.max(-maxBlank, Math.min(offset, maxBack));
+  const future = Math.max(ahead, -offset);          // places libres à droite
+  const cw = plotW - future * step;
+  const n = Math.floor(cw / step);
+  const end = candles.length - Math.max(0, offset);
+  syncScroll();
+  const view = candles.slice(Math.max(0, end - n), end);
+  let lo = Math.min(...view.map(k => k.l)), hi = Math.max(...view.map(k => k.h));
+  const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
+  const autoRange = hi - lo;
+  { const c = (lo + hi) / 2 + vShift * autoRange, half = autoRange * vScale / 2; lo = c - half; hi = c + half; }
+  const y = v => Math.round((hi - v) / (hi - lo) * (plotH - 1));
+  const auto = $("auto");
+  auto.style.display = manualScale() ? "block" : "none"; auto.style.top = Math.max(0, plotH * PIX - 34) + "px";
+  area = {w:plotW, h:plotH, x:cw};
+  geo = {plotW, ahead, priceH:plotH, cw, axis, lo, hi, len:view.length, start:end - view.length, bw:Math.max(1, step - 1)};
+
+  const ng = plotH < 60 ? 2 : 4;
+  for (let i = 0; i <= ng; i++){
+    const v = hi - (hi - lo) * i / ng, gy = y(v);
+    ctx.fillStyle = COL.grid;
+    for (let x = 0; x < plotW; x += 4) ctx.fillRect(x, gy, 2, 1);
+    text(v.toFixed(Math.min(decimals, 4)), plotW + 3, Math.max(0, Math.min(gy - 2, plotH - 5)), COL.txt);
+  }
+
+  const bw = Math.max(1, step - 1);
+  view.forEach((k, i) => {
+    const x = cw - (view.length - i) * step;
+    ctx.fillStyle = k.c >= k.o ? COL.up : COL.down;
+    if (k.l <= hi && k.h >= lo){
+      const cy = v => Math.max(0, Math.min(plotH - 1, y(v)));     // ne pas déborder sur les fenêtres
+      ctx.fillRect(x + (bw >> 1), cy(k.h), 1, cy(k.l) - cy(k.h) + 1);
+      const oc = [Math.max(k.o, k.c), Math.min(k.o, k.c)];
+      if (oc[0] >= lo && oc[1] <= hi) ctx.fillRect(x, cy(oc[0]), bw, Math.max(1, cy(oc[1]) - cy(oc[0])));
+    }
+    if ((k.t / gran) % 30 === 0 && x > 0 && x < plotW - 20) text(label(k.t), x, H - 7, COL.txt);
+  });
+
+  const start = end - view.length;
+  // trace une série en pixels ; shift > 0 : décalée vers le futur, < 0 : vers le passé
+  const line = (serie, fy, color, shift = 0, dotted = false) => {
+    ctx.fillStyle = color;
+    let py = null;
+    for (let i = 0; i < view.length + future; i++){
+      const v = serie[start + i - shift];
+      if (v == null){ py = null; continue; }
+      const x = cw - (view.length - i) * step, cy = fy(v);
+      if (py !== null && !(dotted && i % 2)) { const n = Math.max(step, Math.ceil(Math.abs(cy - py)));   // trait continu même sur un spike
+        for (let j = 1; j <= n; j++) ctx.fillRect(x - step + Math.round(step * j / n) + (bw >> 1), Math.round(py + (cy - py) * j / n), 1, 1); }
+      py = cy;
+    }
+  };
+  const P = {view, start, plotW, priceH:plotH, cw, bw, W, future};
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, plotW, plotH); ctx.clip();
+  drawOverlays(y, line, P);
+  const {L, sig} = analyse(candles, cfg);
+  cfg.ma.forEach((m, i) => { if (m.on) line(L[i], y, m.c); });
+  if (cfg.sig) drawSignals(sig, view, start, y, cw, plotH, bw);
+  drawLines();
+  ctx.restore();
+  let top = plotH;
+  geo.panes = subs.map((id, i) => {
+    const p = {id, top, h:heights[i]}; top += p.h;
+    if (!fold["p:" + id]) drawPane(id, p.top, p.h, line, P);
+    else { ctx.fillStyle = "#6b6ba8"; ctx.fillRect(0, p.top, W, 1);
+      text("+ " + paneName(id), 2, p.top + 4, col(id)); }
+    return p;
+  });
+
+  const last = candles[candles.length - 1];
+  if (last.c >= lo && last.c <= hi){
+    const ly = y(last.c);
+    ctx.fillStyle = COL.line;
+    for (let x = 0; x < plotW; x += 3) ctx.fillRect(x, ly, 1, 1);
+    ctx.fillRect(plotW + 1, ly - 4, axis - 1, 9);
+    text(last.c.toFixed(Math.min(decimals, 4)), plotW + 3, ly - 2, "#0f0f1b");
+  }
+
+  drawCross(H);
+  drawSkulls();
+  const prev = candles[candles.length - 2];
+  $("price").textContent = last.c.toFixed(decimals);
+  if (prev){
+    const d = last.c - prev.c;
+    $("chg").textContent = (d >= 0 ? "▲ +" : "▼ ") + d.toFixed(decimals);
+    $("chg").style.color = d >= 0 ? COL.up : COL.down;
+  }
+  const k = view[view.length - 1];
+  $("ctx").textContent = ($("sym").selectedOptions[0]?.text || symbol) + " · " + TF[gran];
+  $("info").textContent = `${gran >= 86400 ? jour(k.t) : gran >= 3600 ? jour(k.t) + " " + hhmm(k.t) : hhmm(k.t)}  O ${k.o.toFixed(decimals)}  H ${k.h.toFixed(decimals)}  B ${k.l.toFixed(decimals)}  C ${k.c.toFixed(decimals)}`;
+}
+
+function reload(){
+  candles = []; offset = 0; delay = 1000; cross = null; pending = null; vScale = 1; vShift = 0;
+  $("price").textContent = "----"; $("chg").textContent = ""; $("info").textContent = "";
+  draw(); connect(); startWatchers(); startTicks();
+}
+$("sym").onchange = () => {
+  $("bt").replaceChildren();
+  $("toast").style.display = "none";
+  symbol = $("sym").value; decimals = pips[symbol] ?? 3;
+  try { localStorage.setItem("8bpt_sym", symbol); } catch (e) {}
+  reload();
+};
+document.querySelectorAll("[data-g]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("[data-g]").forEach(o => o.classList.toggle("on", o === b));
+  gran = +b.dataset.g; loadCfg(); reload();
+});
+$("cfg").onchange = saveCfg;
+$("test").onclick = () => { unlockAudio(); notify(1); };
+$("def").onclick = () => { try { localStorage.removeItem("8bpt_" + gran); } catch (e) {} loadCfg(); draw(); };
+// au retour dans l'application, on recharge le flux
+document.addEventListener("visibilitychange", () => { if (!document.hidden){ delay = 1000; connect(); startWatchers(); startTicks(); if (scanWanted()) startScan(); } });
+$("scroll").oninput = e => {
+  const v = +e.target.value;
+  offset = v <= 800 ? Math.round((1 - v / 800) * maxBack) : -Math.round((v - 800) / 200 * maxBlank);
+  draw();
+};
+$("zin").onclick = () => { step = Math.min(16, step + 1); draw(); };
+$("zout").onclick = () => { step = Math.max(2, step - 1); draw(); };
+$("live").onclick = () => { offset = 0; draw(); };
+
+// ---- Animations pixelfx (MIT, voir fx/LICENCE-pixelfx.txt) ----
+const FX = {"fireflies": {"w": 320, "h": 180, "n": 120, "cols": 10, "fps": 10}, "torch": {"w": 43, "h": 96, "n": 60, "cols": 10, "fps": 30}, "coin": {"w": 28, "h": 30, "n": 48, "cols": 10, "fps": 30}, "chest": {"w": 52, "h": 40, "n": 70, "cols": 10, "fps": 15}, "alert": {"w": 50, "h": 40, "n": 43, "cols": 10, "fps": 30}, "bolt": {"w": 193, "h": 246, "n": 46, "cols": 10, "fps": 15}, "portal": {"w": 117, "h": 102, "n": 72, "cols": 10, "fps": 30}};
+const IMG = {};
+for (const n in FX){ IMG[n] = new Image(); IMG[n].src = "fx/" + n + ".png"; }
+function frameOf(cv, name, i){
+  const m = FX[name], im = IMG[name];
+  if (!im.complete || !im.naturalWidth) return false;
+  if (cv.width !== m.w || cv.height !== m.h){ cv.width = m.w; cv.height = m.h; }
+  const x = cv.getContext("2d"); x.clearRect(0, 0, m.w, m.h);
+  x.drawImage(im, (i % m.cols) * m.w, Math.floor(i / m.cols) * m.h, m.w, m.h, 0, 0, m.w, m.h);
+  return true;
+}
+const loops = [...document.querySelectorAll("canvas[data-fx]")].map(c => ({c, n:c.dataset.fx, off:+(c.dataset.off || 0), last:-1}));
+let chestStart = 0, boltStart = 0;
+function animate(t){
+  requestAnimationFrame(animate);
+  if (document.hidden) return;
+  for (const a of loops){
+    if (!a.c.clientHeight) continue;
+    const i = (Math.floor(t * FX[a.n].fps / 1000) + a.off) % FX[a.n].n;
+    if (i !== a.last && frameOf(a.c, a.n, i)) a.last = i;
+  }
+  // coffre : s'ouvre une fois à l'appui ; « ! » : animé tant qu'il reste des alertes à lire
+  const ch = chestStart ? Math.floor((t - chestStart) * FX.chest.fps / 1000) : 0;
+  if (ch >= FX.chest.n) chestStart = 0;
+  frameOf($("ic-chest"), "chest", chestStart ? Math.max(0, ch) : 0);
+  frameOf($("ic-alert"), "alert", unread ? Math.floor(t * 30 / 1000) % 34 : 14);
+  if (boltStart){
+    const i = Math.max(0, Math.floor((t - boltStart) * FX.bolt.fps / 1000));
+    if (i >= FX.bolt.n){ boltStart = 0; $("bolt").style.display = "none"; }
+    else frameOf($("bolt"), "bolt", i);
+  }
+}
+requestAnimationFrame(animate);
+// la foudre tombe sur la dernière bougie quand un signal arrive
+function strike(){
+  if (!$("v-chart").classList.contains("on")) return;
+  const b = $("bolt"), h = 170, w = h * FX.bolt.w / FX.bolt.h;
+  b.style.left = Math.max(0, area.x * PIX - w / 2) + "px";
+  b.style.top = Math.max(0, area.h * PIX - h) + "px";
+  b.style.display = "block"; boltStart = performance.now();
+}
+let unread = 0;
+document.querySelectorAll("footer button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("footer button").forEach(o => o.classList.toggle("on", o === b));
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === "v-" + b.dataset.v));
+  if (b.dataset.v === "log"){ unread = 0; $("badge").style.display = "none"; }
+  if (b.dataset.v === "chart") draw();
+  if (b.dataset.v === "ind") chestStart = performance.now();
+  if (b.dataset.v === "scan"){ if (sc) renderScan(); else startScan(); }
+  else if (!scan.live) stopScan();
+});
+function logSignal(){
+  if (!$("v-log").classList.contains("on")){ $("badge").textContent = ++unread; $("badge").style.display = "block"; }
+}
+
+// ---- Crâne volant : 72 images de 96x132, 10 colonnes, 30 i/s (flying-skull.png) ----
+const skull = new Image();
+let skullOk = false, marks = [], area = {w:0, h:0, x:0};
+skull.onload = () => { skullOk = true; draw(); };
+skull.src = "flying-skull.png";
+function drawSkulls(){
+  const fx = $("fx"), x = fx.getContext("2d"), d = window.devicePixelRatio || 1;
+  const w = cv.width * PIX, h = cv.height * PIX;
+  if (fx.width !== Math.round(w * d) || fx.height !== Math.round(h * d)){
+    fx.width = Math.round(w * d); fx.height = Math.round(h * d); fx.style.width = w + "px"; fx.style.height = h + "px";
+  }
+  x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, w, h); x.imageSmoothingEnabled = false;
+  if (!skullOk) return;
+  const f = Math.floor(performance.now() / 33) % 72;
+  const ph = area.h * PIX;
+  x.save(); x.beginPath(); x.rect(0, 0, area.w * PIX, ph); x.clip();
+  for (const m of marks){
+    if (m.y < 0 || m.y > ph) continue;
+    const sw = m.latest ? 44 : 30, sh = sw * 2;   // zone utile 48x96 (sans le halo vide ni l'ombre)
+    const n = m.latest ? f : (f + m.i * 7) % 72;
+    const top = Math.max(0, Math.min(ph - sh, m.dir > 0 ? m.y + 4 : m.y - sh - 4));
+    x.drawImage(skull, (n % 10) * 96 + 24, Math.floor(n / 10) * 132 + 8, 48, 96, m.x - sw / 2, top, sw, sh);
+    x.fillStyle = m.dir > 0 ? COL.up : COL.down;          // couleur = sens du signal
+    x.fillRect(m.x - 3, m.dir > 0 ? m.y : m.y - 4, 6, 4);
+  }
+  x.restore();
+}
+let tick = 0;
+function loop(t){
+  if (t - tick >= 33 && skullOk && !document.hidden && $("v-chart").classList.contains("on")){ tick = t; drawSkulls(); }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// ---- Onglet Indicateurs ----
+document.querySelectorAll("#subs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#subs button").forEach(o => o.classList.toggle("on", o === b));
+  document.querySelectorAll("#cfg > .pane").forEach(p => p.classList.toggle("on", p.id === "p-" + b.dataset.p));
+  $("cfg").scrollTop = 0; refreshTools();
+});
+function syncTf(){
+  document.querySelectorAll("[data-itf]").forEach(b => b.classList.toggle("on", +b.dataset.itf === gran));
+  $("tfname").textContent = TF[gran];
+}
+document.querySelectorAll("[data-itf]").forEach(b => b.onclick = () => {
+  document.querySelector(`[data-g="${b.dataset.itf}"]`).click(); $("bt").replaceChildren();
+});
+document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => {
+  const [id, d] = b.dataset.step.split(":"); $(id).value = +$(id).value + +d; saveCfg(); loadCfg();
+});
+document.querySelectorAll("[data-pre]").forEach(b => b.onclick = () => {
+  b.dataset.pre.split(",").forEach((v, i) => $("p" + i).value = v); saveCfg();
+});
+$("goset").onclick = () => { document.querySelector('[data-v="ind"]').click(); document.querySelector('[data-p="ind"]').click(); };
+
+// ---- Outils ----
+function stats(box, rows){
+  box.replaceChildren(...rows.flatMap(([a, v]) => {
+    const l = document.createElement("span"), r = document.createElement("b");
+    l.textContent = a; r.textContent = v; return [l, r];
+  }));
+}
+// sens des spikes selon l'actif : Boom = hausse, Crash = baisse, 0 = pas concerné
+const spikeDir = () => /^BOOM/.test(symbol) ? 1 : /^CRASH/.test(symbol) ? -1 : 0;
+function spikeList(list, dir){
+  return list.map((c, i) => (c.c - c.o) * dir > 0 && isSpike(list, i, "v301"));
+}
+function refreshTools(){
+  if (!$("p-tool").classList.contains("on") || !$("v-ind").classList.contains("on")) return;
+  const last = candles[candles.length - 1];
+  if (!last){ $("cd").textContent = "--:--"; stats($("spk"), []); return; }
+  const left = Math.max(0, Math.round(last.t + gran - Date.now() / 1000)), h = Math.floor(left / 3600);
+  $("cd").textContent = (h ? h + ":" : "") + p2(Math.floor(left / 60) % 60) + ":" + p2(left % 60);
+  const dir = spikeDir();
+  if (!dir){ stats($("spk"), [["Réservé à Boom et Crash", ""]]); return; }
+  const at = spikeList(candles, dir).flatMap((v, i) => v ? [i] : []);
+  const gaps = at.slice(1).map((v, i) => v - at[i]).sort((a, b) => a - b);
+  stats($("spk"), [
+    ["Bougies depuis le dernier", at.length ? candles.length - 1 - at[at.length - 1] : "aucun"],
+    ["Écart médian (bougies)", gaps.length ? gaps[gaps.length >> 1] : "-"],
+    ["Spikes chargés", at.length + " / " + candles.length]]);
+}
+setInterval(refreshTools, 1000);
+// part des signaux suivis d'un spike, comparée à une bougie quelconque
+function evaluate(list, c, dir){
+  const H = 20, spk = spikeList(list, dir), sig = analyse(list, c).sig;
+  const start = Math.max(15, 3 * Math.max(...c.ma.map(m => m.p)) + 1);
+  let n = 0, hit = 0, all = 0, base = 0;
+  for (let i = start; i < list.length - H; i++){
+    const ok = spk.slice(i + 1, i + 1 + H).some(Boolean);
+    all++; if (ok) base++;
+    if (sig[i] === dir){ n++; if (ok) hit++; }
+  }
+  return {n, rate:n ? hit / n : 0, base:all ? base / all : 0};
+}
+let btSock = null;
+$("run").onclick = () => {
+  const dir = spikeDir(), g = gran, sym = symbol, box = $("bt");
+  if (!dir){ stats(box, [["Réservé à Boom et Crash", ""]]); return; }
+  if (btSock) btSock.close();
+  stats(box, [["Chargement...", ""]]);
+  const sock = btSock = new WebSocket(URL_WS);
+  const fail = () => { clearTimeout(limit); stats(box, [["Échec du chargement, réessaie", ""]]); sock.close(); };
+  const limit = setTimeout(fail, 20000);
+  sock.onopen = () => sock.send(JSON.stringify({ticks_history:sym, end:"latest", count:5000, style:"candles", granularity:g}));
+  sock.onerror = fail;
+  sock.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.error) return fail();
+    if (m.msg_type !== "candles") return;
+    clearTimeout(limit); sock.close();
+    if (sym !== symbol || g !== gran) return stats(box, []);
+    const list = m.candles.map(c => toCandle(c, c.epoch)).slice(0, -1);   // sans la bougie en cours
+    const v = evaluate(list, cfg, dir), pct = x => (100 * x).toFixed(1) + " %";
+    stats(box, [["Bougies analysées", list.length + " (" + TF[g] + ")"], ["Signaux", v.n],
+      ["Suivis d'un spike", v.n ? pct(v.rate) : "-"], ["Au hasard", pct(v.base)],
+      ["Avantage (×1,00 = hasard)", v.n && v.base ? "×" + (v.rate / v.base).toFixed(2) : "-"],
+      ["Fiabilité", v.n < 100 ? "échantillon trop petit" : "indicative"]]);
+  };
+};
+
+// ---- Indicateurs attachables au graphique ----
+const INDS = [
+  {id:"rsi",  name:"RSI",             sub:true, c:"#c58bff", p:[["p","Période",14]], note:"Lissage de Wilder. Repères 30 et 70."},
+  {id:"sma",  name:"SMA",             c:"#ff9f43", p:[["p","Période",20]], note:"Moyenne mobile simple."},
+  {id:"ema",  name:"EMA",             c:"#4dd9ff", p:[["p","Période",50]], note:"Moyenne mobile exponentielle."},
+  {id:"ichi", name:"Ichimoku",        c:"#ff5cc8", p:[["t","Tenkan",9],["k","Kijun",26],["b","Senkou B",52]],
+   note:"Tenkan (couleur choisie), Kijun en jaune, nuage vert/rouge, Chikou en gris. Dézoome (−) pour voir plus de nuage."},
+  {id:"tma",  name:"TMA",             c:"#ffffff", p:[["p","Période",20]], note:"Moyenne triangulaire sans repeint. Elle diffère des TMA « centrées » de MT5, qui redessinent le passé."},
+  {id:"macd", name:"MACD",            sub:true, c:"#8fa6ff", p:[["f","Rapide",12],["s","Lente",26],["g","Signal",9]], note:"Comme MT5 : histogramme = MACD, ligne jaune = signal."},
+  {id:"bb",   name:"Bollinger Bands", c:"#6ee7b7", p:[["p","Période",20],["k","Écart-type",2,0.5]], note:"Bandes haute et basse, milieu en pointillés."},
+  {id:"fib",  name:"Fibonacci",       c:"#e8b04a", p:[["n","Bougies",100]], note:"Retracements entre le plus haut et le plus bas des N dernières bougies."},
+  {id:"stoch",name:"Stochastique",    sub:true, c:"#4dd9ff", p:[["k","%K",5],["d","%D",3],["s","Ralentissement",3]], note:"%K (couleur choisie), %D en jaune. Repères 20 et 80."},
+  {id:"atr",  name:"ATR",             sub:true, c:"#ff9f43", p:[["p","Période",14]], note:"Amplitude moyenne, spikes compris."},
+  {id:"vol",  name:"Volume",          sub:true, c:"#3ddc84", p:[], note:"Deriv ne fournit pas de volume réel : on compte les ticks par bougie. Seules les bougies récentes sont couvertes et, sur Boom/Crash, ce nombre varie très peu."},
+  {id:"adx",  name:"ADX",             sub:true, c:"#ffffff", p:[["p","Période",14]], note:"ADX de Wilder, +DI en vert, −DI en rouge. Repère 25."},
+  {id:"sd",   name:"Offre / Demande", c:"#e8f0ff", nocolor:true, p:[["f","Force (× ATR)",1.5,0.1],["n","Zones par côté",3]],
+   note:"Zone = la bougie qui précède une forte impulsion. Verte : demande. Rouge : offre. Pâle : déjà revisitée. Elle disparaît quand une bougie clôture au travers. Sur Boom/Crash, les spikes créent presque toutes les zones d'un seul côté."},
+  {id:"ms",   name:"Structure",       c:"#ffd23f", p:[["n","Force du pivot",5]],
+   note:"BOS (trait plein) : cassure dans le sens de la tendance. CHoCH (pointillés, couleur choisie) : première cassure contraire. HH, HL, LH, LL : sommets et creux. Un pivot n'apparaît qu'après le nombre de bougies réglé."},
+  {id:"fvg",  name:"FVG",             c:"#e8f0ff", nocolor:true, p:[["f","Taille mini (× ATR)",0.5,0.1],["n","Zones par côté",3]],
+   note:"Vide de prix entre la 1re et la 3e bougie d'un mouvement (bord en pointillés). Pâle : en partie comblé. Il disparaît une fois comblé."},
+  {id:"ob",   name:"Order Block",     c:"#e8f0ff", nocolor:true, p:[["k","Force du pivot",5],["n","Blocs par côté",3]],
+   note:"Dernière bougie contraire avant le mouvement qui a cassé la structure (BOS ou CHoCH). Apparaît à la cassure, disparaît quand une bougie clôture au travers."}
+];
+const byId = Object.fromEntries(INDS.map(d => [d.id, d]));
+const MAXSUB = 3;
+let IND = {on:[], v:{}, c:{}};
+try { const s = JSON.parse(localStorage.getItem("8bpt_ind")); if (s && Array.isArray(s.on)) IND = {on:s.on.filter(i => byId[i]), v:s.v || {}, c:s.c || {}}; } catch (e) {}
+const val = (id, k) => IND.v[id]?.[k] ?? byId[id].p.find(p => p[0] === k)[2];
+const col = id => IND.c[id] || byId[id].c;
+const saveInd = () => { try { localStorage.setItem("8bpt_ind", JSON.stringify(IND)); } catch (e) {} };
+
+// ---- Calculs (null = pas encore assez de bougies) ----
+function sma(v, n){
+  let sum = 0, run = 0;
+  return v.map((x, i) => {
+    if (x === null){ sum = 0; run = 0; return null; }
+    sum += x; if (++run > n) sum -= v[i - n];
+    return run >= n ? sum / n : null;
+  });
+}
+// lissage de Wilder à partir de l'indice « from »
+function wilder(v, n, from){
+  let a = 0;
+  return v.map((x, i) => {
+    if (i < from) return null;
+    if (i < from + n){ a += x / n; return i === from + n - 1 ? a : null; }
+    return a = (a * (n - 1) + x) / n;
+  });
+}
+const extreme = (L, n, i, key, f) => { let r = L[i][key]; for (let j = i - n + 1; j < i; j++) r = f(r, L[j][key]); return r; };
+const mid = (L, n) => L.map((_, i) => i < n - 1 ? null : (extreme(L, n, i, "h", Math.max) + extreme(L, n, i, "l", Math.min)) / 2);
+const trueRange = L => L.map((k, i) => i ? Math.max(k.h - k.l, Math.abs(k.h - L[i-1].c), Math.abs(k.l - L[i-1].c)) : k.h - k.l);
+
+function compute(id, L){
+  const C = L.map(k => k.c), P = k => val(id, k);
+  if (id === "sma") return sma(C, P("p"));
+  if (id === "ema") return ema(C, P("p")).map((x, i) => i < P("p") - 1 ? null : x);
+  if (id === "tma") return sma(sma(C, Math.ceil((P("p") + 1) / 2)), Math.floor((P("p") + 1) / 2));
+  if (id === "bb"){
+    const n = P("p"), k = P("k"), m = sma(C, n);
+    const sd = m.map((a, i) => { if (a === null) return null; let s = 0; for (let j = i - n + 1; j <= i; j++) s += (C[j] - a) ** 2; return Math.sqrt(s / n); });
+    return {m, u:m.map((a, i) => a === null ? null : a + k * sd[i]), d:m.map((a, i) => a === null ? null : a - k * sd[i])};
+  }
+  if (id === "ichi"){
+    const t = mid(L, P("t")), k = mid(L, P("k"));
+    return {t, k, a:t.map((x, i) => x === null || k[i] === null ? null : (x + k[i]) / 2), b:mid(L, P("b")), ch:C, shift:P("k")};
+  }
+  if (id === "rsi"){
+    const n = P("p"), d = C.map((x, i) => i ? x - C[i-1] : 0);
+    const g = wilder(d.map(x => Math.max(0, x)), n, 1), l = wilder(d.map(x => Math.max(0, -x)), n, 1);
+    return g.map((x, i) => x === null ? null : x + l[i] === 0 ? 50 : 100 * x / (x + l[i]));
+  }
+  if (id === "macd"){
+    const s = P("s"), a = ema(C, P("f")), b = ema(C, s);
+    const main = a.map((x, i) => i < s - 1 ? null : x - b[i]);
+    return {main, sig:sma(main, P("g"))};
+  }
+  if (id === "stoch"){
+    const n = P("k"), s = P("s");
+    const num = [], den = [];
+    L.forEach((k, i) => {
+      if (i < n - 1){ num.push(null); den.push(null); return; }
+      const lo = extreme(L, n, i, "l", Math.min);
+      num.push(k.c - lo); den.push(extreme(L, n, i, "h", Math.max) - lo);
+    });
+    const a = sma(num, s), b = sma(den, s), K = a.map((x, i) => x === null ? null : b[i] === 0 ? 100 : 100 * x / b[i]);
+    return {K, D:sma(K, P("d"))};
+  }
+  if (id === "atr") return sma(trueRange(L).map((x, i) => i ? x : null), P("p"));
+  if (id === "adx"){
+    const n = P("p"), tr = wilder(trueRange(L), n, 1);
+    const up = L.map((k, i) => { if (!i) return 0; const u = k.h - L[i-1].h, d = L[i-1].l - k.l; return u > d && u > 0 ? u : 0; });
+    const dn = L.map((k, i) => { if (!i) return 0; const u = k.h - L[i-1].h, d = L[i-1].l - k.l; return d > u && d > 0 ? d : 0; });
+    const pu = wilder(up, n, 1), pd = wilder(dn, n, 1);
+    const p = tr.map((x, i) => x ? 100 * pu[i] / x : x === 0 ? 0 : null), m = tr.map((x, i) => x ? 100 * pd[i] / x : x === 0 ? 0 : null);
+    const dx = p.map((x, i) => x === null ? 0 : x + m[i] ? 100 * Math.abs(x - m[i]) / (x + m[i]) : 0);
+    return {adx:wilder(dx, n, n), p, m};
+  }
+  return L.map(k => ticks.first !== null && k.t >= ticks.first ? ticks.n.get(k.t) || 0 : null);   // volume
+}
+
+// ---- Volume : nombre de ticks par bougie (connexion séparée) ----
+const ticks = {n:new Map(), first:null, sock:null, timer:null, seen:0};
+function stopTicks(){
+  clearTimeout(ticks.timer);
+  if (ticks.sock){ ticks.sock.onopen = ticks.sock.onmessage = ticks.sock.onclose = null; ticks.sock.close(); ticks.sock = null; }
+  ticks.n.clear(); ticks.first = null;
+}
+function startTicks(){
+  stopTicks();
+  if (!IND.on.includes("vol")) return;
+  const g = gran, sock = ticks.sock = new WebSocket(URL_WS);
+  let lastT = 0; ticks.seen = Date.now();
+  const add = t => { const b = t - t % g; ticks.n.set(b, (ticks.n.get(b) || 0) + 1); lastT = t; };
+  sock.onopen = () => sock.send(JSON.stringify({ticks_history:symbol, end:"latest", count:5000, style:"ticks", subscribe:1}));
+  sock.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.msg_type === "history" && m.history.times.length){
+      ticks.first = Number(m.history.times[0]); m.history.times.forEach(t => add(Number(t)));
+    } else if (m.msg_type === "tick" && Number(m.tick.epoch) >= lastT) add(Number(m.tick.epoch));
+    else return;
+    ticks.seen = Date.now();
+  };
+  sock.onclose = () => ticks.timer = setTimeout(startTicks, 5000);
+}
+setInterval(() => {   // plus aucun tick depuis 60 s : flux figé, on recharge
+  if (!ticks.sock) return;
+  if (Date.now() - ticks.seen > 60000) startTicks();
+  else if (ticks.sock.readyState === 1) ticks.sock.send(JSON.stringify({ping:1}));
+}, 10000);
+
+// ---- Dessin ----
+const short = v => Math.abs(v) >= 1000 ? v.toFixed(0) : Math.abs(v) >= 100 ? v.toFixed(1) : v.toFixed(Math.abs(v) >= 1 ? 2 : 4);
+function hline(yy, w, color, gap = 4){ ctx.fillStyle = color; for (let x = 0; x < w; x += gap) ctx.fillRect(x, yy, gap >> 1, 1); }
+
+// ---- Zones d'offre / demande (bougies clôturées) ----
+function zones(L, force, max){
+  const tr = trueRange(L), out = [], last = L.length - 2;
+  let sum = 0;
+  for (let i = 0; i <= last; i++){
+    if (i >= 15){
+      const k = L[i], b = L[i-1], rg = k.h - k.l, atr = sum / 14, dir = Math.sign(k.c - k.o);
+      // bougie d'impulsion : grande, au corps marqué, qui sort de la bougie de base
+      if (rg >= force * atr && Math.abs(k.c - k.o) >= 0.5 * rg && (dir > 0 ? k.c > b.h : dir < 0 && k.c < b.l))
+        out.push({dir, from:i - 1, at:i, lo:dir > 0 ? b.l : Math.min(b.o, b.c), hi:dir > 0 ? Math.max(b.o, b.c) : b.h, tested:false, dead:false});
+    }
+    for (const z of out){
+      if (z.dead || i <= z.at) continue;
+      if (z.dir > 0 ? L[i].c < z.lo : L[i].c > z.hi) z.dead = true;           // clôture au travers : zone cassée
+      else if (z.dir > 0 ? L[i].l <= z.hi : L[i].h >= z.lo) z.tested = true;  // le prix est revenu dedans
+    }
+    sum += tr[i]; if (i >= 14) sum -= tr[i-14];
+  }
+  return [1, -1].flatMap(d => out.filter(z => !z.dead && z.dir === d).slice(-max));
+}
+
+// ---- Structure de marché : pivots, BOS et CHoCH ----
+function structure(L, n){
+  const events = [], pivots = [], trend = [], last = L.length - 2;
+  let hi = null, lo = null, t = 0;
+  const isPivot = (p, key, s) => {
+    for (let j = p - n; j <= p + n; j++){
+      if (j === p) continue;
+      const d = (L[p][key] - L[j][key]) * s;
+      if (j < p ? d <= 0 : d < 0) return false;
+    }
+    return true;
+  };
+  for (let i = 0; i <= last; i++){
+    const p = i - n;                       // un pivot n'est connu que n bougies plus tard
+    if (p >= n){
+      if (isPivot(p, "h", 1)){ const v = L[p].h; pivots.push({i:p, v, top:true, name:hi ? (v > hi.v ? "HH" : "LH") : "H"}); hi = {i:p, v, done:false}; }
+      if (isPivot(p, "l", -1)){ const v = L[p].l; pivots.push({i:p, v, top:false, name:lo ? (v < lo.v ? "LL" : "HL") : "L"}); lo = {i:p, v, done:false}; }
+    }
+    for (const [s, dir] of [[hi, 1], [lo, -1]]){
+      if (!s || s.done || (L[i].c - s.v) * dir <= 0) continue;
+      events.push({from:s.i, to:i, v:s.v, dir, type:t === -dir ? "CHOCH" : "BOS"});   // contre la tendance = changement de caractère
+      t = dir; s.done = true;
+    }
+    trend.push(t);
+  }
+  return {events, pivots, trend};
+}
+
+function drawZones(y, P){
+  const {view, start, plotW, cw} = P, c = id => Math.round(cw - (view.length - (id - start)) * step);
+  for (const z of zones(candles, val("sd", "f"), val("sd", "n"))){
+    if (z.from >= start + view.length) continue;
+    const x = Math.max(0, c(z.from)), top = y(z.hi), h = Math.max(2, y(z.lo) - top), color = z.dir > 0 ? COL.up : COL.down;
+    ctx.fillStyle = color;
+    ctx.globalAlpha = z.tested ? .12 : .28; ctx.fillRect(x, top, plotW - x, h);
+    ctx.globalAlpha = z.tested ? .5 : 1; ctx.fillRect(x, top, plotW - x, 1); ctx.fillRect(x, top + h - 1, plotW - x, 1); ctx.fillRect(x, top, 1, h);
+    const name = z.dir > 0 ? "DEMANDE" : "OFFRE";
+    text(name, plotW - name.length * 4 - 1, z.dir > 0 ? top + h + 1 : top - 6, color);
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawStructure(y, P){
+  const {view, start, cw, bw, priceH} = P, end = start + view.length;
+  const x = i => Math.round(cw - (view.length - (i - start)) * step) + (bw >> 1);
+  const d = structure(candles, val("ms", "n"));
+  for (const e of d.events){
+    if (e.to < start || e.from >= end) continue;
+    const yy = y(e.v), a = Math.max(0, x(e.from)), b = x(e.to);
+    if (yy < 0 || yy >= priceH) continue;
+    const color = e.type === "CHOCH" ? col("ms") : e.dir > 0 ? COL.up : COL.down;
+    ctx.fillStyle = color;
+    for (let v = a; v <= b; v++) if (e.type === "BOS" || (v >> 1) % 2 === 0) ctx.fillRect(v, yy, 1, 1);
+    const w = e.type.length * 4;
+    text(e.type, Math.max(1, Math.min(cw - w, (a + b - w) >> 1)), e.dir > 0 ? yy - 6 : yy + 2, color);
+  }
+  if (step >= 3) for (const p of d.pivots){       // HH, HL, LH, LL
+    if (p.i < start || p.i >= end) continue;
+    const yy = p.top ? y(p.v) - 7 : y(p.v) + 3;
+    if (yy >= 0 && yy < priceH - 4) text(p.name, x(p.i) - p.name.length * 2 + 1, yy, "#e8f0ff");
+  }
+}
+
+function drawOverlays(y, line, P){
+  const {view, start, plotW, priceH, cw, bw} = P;
+  for (const id of IND.on){
+    if (byId[id].sub) continue;
+    const c = col(id);
+    if (id === "fib"){
+      const end = start + view.length, seg = candles.slice(Math.max(0, end - val("fib", "n")), end);
+      let h = 0, l = 0;
+      seg.forEach((k, i) => { if (k.h >= seg[h].h) h = i; if (k.l <= seg[l].l) l = i; });
+      const a = h > l ? seg[h].h : seg[l].l, b = h > l ? seg[l].l : seg[h].h;   // 0 = dernier extrême atteint
+      for (const [r, lab] of [[0,"0"],[.236,"23.6"],[.382,"38.2"],[.5,"50"],[.618,"61.8"],[.786,"78.6"],[1,"100"]]){
+        const yy = y(a + (b - a) * r);
+        if (yy < 0 || yy >= priceH) continue;
+        hline(yy, plotW, c, 6); text(lab, plotW - lab.length * 4, yy - 6, c);
+      }
+      continue;
+    }
+    if (id === "sd"){ drawZones(y, P); continue; }
+    if (id === "ms"){ drawStructure(y, P); continue; }
+    if (id === "fvg"){ drawBoxes(fvgs(candles, val("fvg", "f"), val("fvg", "n")), "FVG", y, P, true); continue; }
+    if (id === "ob"){ drawBoxes(orderBlocks(candles, val("ob", "k"), val("ob", "n")), "OB", y, P, false); continue; }
+    const d = compute(id, candles);
+    if (id === "bb"){ line(d.u, y, c); line(d.d, y, c); line(d.m, y, c, 0, true); }
+    else if (id === "ichi"){
+      const s = d.shift;
+      ctx.globalAlpha = .28;
+      for (let i = 0; i < view.length + P.future; i++){
+        const a = d.a[start + i - s], b = d.b[start + i - s];
+        if (a == null || b == null) continue;
+        const top = y(Math.max(a, b)), x = cw - (view.length - i) * step;
+        ctx.fillStyle = a >= b ? COL.up : COL.down;
+        ctx.fillRect(x, top, step, Math.max(1, y(Math.min(a, b)) - top));
+      }
+      ctx.globalAlpha = 1;
+      line(d.a, y, COL.up, s); line(d.b, y, COL.down, s);
+      line(d.t, y, c); line(d.k, y, COL.line); line(d.ch, y, "#8a8ab0", -s);
+    } else line(d, y, c);
+  }
+}
+
+function drawPane(id, top, h, line, P){
+  const {view, start, plotW, W, cw, bw} = P;
+  const d = compute(id, candles), c = col(id);
+  ctx.fillStyle = "#6b6ba8"; ctx.fillRect(0, top, W, 1);
+  const series = id === "macd" ? [d.main, d.sig] : id === "stoch" ? [d.K, d.D] : id === "adx" ? [d.adx, d.p, d.m] : [d];
+  const seen = series.flatMap(s => s.slice(start, start + view.length).filter(v => v !== null));
+  const title = "- " + paneName(id);
+  const params = byId[id].p.map(p => val(id, p[0])).join(" ") || "TICKS";
+  // le « - » indique qu'un appui sur le titre réduit la fenêtre
+  if (!seen.length){
+    text(title + " " + params, 2, top + 3, c);
+    text(id === "vol" && ticks.first === null ? "CHARGEMENT..." : "PAS ASSEZ DE DONNEES", 2, top + 11, COL.txt);
+    return;
+  }
+  let lo = 0, hi = 100, guides = [];
+  if (id === "rsi") guides = [30, 70];
+  else if (id === "stoch") guides = [20, 80];
+  else if (id === "macd"){ lo = Math.min(0, ...seen); hi = Math.max(0, ...seen); guides = [0]; }
+  else if (id === "adx"){ hi = Math.max(50, ...seen); guides = [25]; }
+  else hi = Math.max(...seen) * 1.05 || 1;
+  if (hi === lo) hi = lo + 1;
+  const fy = v => top + 9 + Math.round((hi - v) / (hi - lo) * (h - 11));
+  for (const g of guides){ hline(fy(g), plotW, COL.grid); if (g) text(String(g), plotW + 3, fy(g) - 2, COL.txt); }
+  if (!guides.some(g => g)) text(short(hi), plotW + 3, top + 9, COL.txt);
+  if (id === "macd" || id === "vol"){
+    const zero = fy(0);
+    view.forEach((k, i) => {
+      const v = series[0][start + i]; if (v === null) return;
+      const yy = fy(v);
+      ctx.fillStyle = id === "vol" ? (k.c >= k.o ? COL.up : COL.down) : c;
+      ctx.fillRect(cw - (view.length - i) * step, Math.min(yy, zero), bw, Math.max(1, Math.abs(zero - yy)));
+    });
+    if (id === "macd") line(d.sig, fy, COL.line);
+  } else if (id === "stoch"){ line(d.K, fy, c); line(d.D, fy, COL.line); }
+  else if (id === "adx"){ line(d.p, fy, COL.up); line(d.m, fy, COL.down); line(d.adx, fy, c); }
+  else line(d, fy, c);
+  const at = crossIndex(), lastV = series[0][at >= 0 ? at : start + view.length - 1];
+  const head = title + " " + params + (lastV === null ? "" : "  " + (id === "vol" ? lastV : short(lastV)));
+  ctx.fillStyle = "#141428"; ctx.fillRect(1, top + 2, head.length * 4 + 1, 7);
+  text(head, 2, top + 3, c);
+}
+
+// ---- Panneau de réglages et légende ----
+function toggleInd(id, on){
+  IND.on = IND.on.filter(i => i !== id);
+  let removed = null;
+  if (on){
+    const subs = IND.on.filter(i => byId[i].sub);
+    if (byId[id].sub && subs.length >= MAXSUB){ removed = subs[0]; IND.on = IND.on.filter(i => i !== removed); }
+    IND.on.push(id);
+  }
+  saveInd(); renderInd(); draw();
+  if (id === "vol" || removed === "vol") startTicks();
+  $("indmsg").textContent = removed ? `Maximum ${MAXSUB} fenêtres sous le prix : ${byId[removed].name} a été retiré.` : "";
+}
+function el(tag, props = {}, ...kids){ const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }
+function renderInd(){
+  $("indlist").replaceChildren(...INDS.map(d => {
+    const on = IND.on.includes(d.id);
+    const box = el("input", {type:"checkbox", checked:on, ariaLabel:"Attacher " + d.name});
+    box.dataset.id = d.id;
+    const head = el("label", {className:"line"}, box, el("span", {}, el("b", {textContent:d.name}), el("small", {textContent:d.sub ? "fenêtre sous le prix" : "sur le prix"})));
+    const color = el("input", {type:"color", value:col(d.id), ariaLabel:"Couleur " + d.name});
+    color.dataset.color = d.id; color.hidden = !!d.nocolor;
+    const card = el("div", {className:"panel ind" + (on ? " on" : "") + (on && fold["i:" + d.id] ? " fold" : "")}, el("div", {className:"line"}, head, color));
+    if (on){
+      const chev = el("button", {className:"mini", textContent:fold["i:" + d.id] ? "▼" : "▲", ariaLabel:"Réglages " + d.name});
+      chev.onclick = () => { toggleFold("i:" + d.id); renderInd(); };
+      card.firstChild.append(chev);
+    }
+    if (on){
+      for (const [k, name] of d.p){
+        const inp = el("input", {type:"number", value:val(d.id, k), ariaLabel:d.name + " " + name});
+        inp.dataset.id = d.id; inp.dataset.k = k;
+        const btn = (txt, s) => { const b = el("button", {className:"step", textContent:txt, ariaLabel:name + " " + txt}); b.onclick = () => setParam(d.id, k, val(d.id, k) + s * (d.p.find(p => p[0] === k)[3] || 1)); return b; };
+        card.append(el("div", {className:"line"}, el("span", {textContent:name}), btn("−", -1), inp, btn("+", 1)));
+      }
+      card.append(el("p", {className:"note", textContent:d.note}));
+    }
+    return card;
+  }));
+  $("legend").replaceChildren(...IND.on.map(id => {
+    const b = el("button", {textContent:byId[id].name + " " + byId[id].p.map(p => val(id, p[0])).join(" ") + "  ×", ariaLabel:"Retirer " + byId[id].name});
+    b.style.color = col(id); b.onclick = () => toggleInd(id, false);
+    return b;
+  }));
+}
+function setParam(id, k, v){
+  const def = byId[id].p.find(p => p[0] === k), st = def[3] || 1;
+  v = Number.isFinite(v) && v > 0 ? +(Math.round(v / st) * st).toFixed(2) : def[2];
+  (IND.v[id] ||= {})[k] = Math.max(st, Math.min(500, v));
+  saveInd(); renderInd(); draw();
+}
+$("p-ind").onchange = e => {
+  e.stopPropagation();   // ne concerne pas les réglages TEMA
+  const t = e.target, d = t.dataset;
+  if (d.color){ IND.c[d.color] = t.value; saveInd(); renderInd(); draw(); }
+  else if (d.k) setParam(d.id, d.k, +t.value);
+  else if (d.id) toggleInd(d.id, t.checked);
+};
+$("indclear").onclick = () => { IND.on = []; saveInd(); renderInd(); draw(); startTicks(); $("indmsg").textContent = ""; };
+$("indshow").onclick = () => document.querySelector('[data-v="chart"]').click();
+
+// ---- V7 : réduire / développer ----
+let fold = {};
+try { fold = JSON.parse(localStorage.getItem("8bpt_fold")) || {}; } catch (e) {}
+const paneName = id => id === "stoch" ? "STOCH" : byId[id].name.toUpperCase();
+const PAGE = ["head", "ctrl", "tools", "under", "foot", "scroll"];
+function applyFold(){
+  PAGE.forEach(k => document.body.classList.toggle("f-" + k, !!fold[k]));
+  $("fctrl").textContent = fold.ctrl ? "▼" : "▲";
+  $("funder").textContent = fold.under ? "▲" : "▼";
+  $("ffoot").textContent = fold.foot ? "▲" : "▼";
+  $("fscroll").textContent = fold.scroll ? "▲" : "▼";
+  $("ftools").classList.toggle("on", !!fold.tools);
+}
+function toggleFold(k){
+  fold[k] = !fold[k];
+  try { localStorage.setItem("8bpt_fold", JSON.stringify(fold)); } catch (e) {}
+  applyFold(); draw();
+}
+function foldable(box){
+  const k = box.dataset.fold, t = box.firstElementChild;
+  box.classList.toggle("fold", !!fold[k]);
+  t.tabIndex = 0; t.setAttribute("role", "button"); t.setAttribute("aria-expanded", !fold[k]);
+  t.onclick = () => { toggleFold(k); box.classList.toggle("fold", !!fold[k]); t.setAttribute("aria-expanded", !fold[k]); };
+  t.onkeydown = e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); t.click(); } };
+}
+[["fctrl","ctrl"], ["ftools","tools"], ["funder","under"], ["ffoot","foot"], ["fscroll","scroll"]].forEach(([id, k]) => $(id).onclick = () => {
+  if (k === "tools" && !fold.tools && $("drawbar").classList.contains("on")) $("draw").click();
+  toggleFold(k);
+});
+document.querySelector("header .title").onclick = () => toggleFold("head");
+document.querySelector("header .title").onkeydown = e => { if (e.key === "Enter") toggleFold("head"); };
+
+// ---- V6 : lecture au réticule, lignes, plein écran, modèles, journal ----
+const store = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+let cross = null, geo = null, tool = null, pending = null;
+let lines = store("8bpt_lines", {});
+
+// position (en bougies, fractionnaire) d'une date dans la série, et l'inverse
+function timeIndex(t){
+  const n = candles.length;
+  if (t >= candles[n-1].t) return n - 1 + (t - candles[n-1].t) / gran;
+  if (t < candles[0].t) return (t - candles[0].t) / gran;
+  let a = 0, b = n - 1;
+  while (b - a > 1){ const m = (a + b) >> 1; if (candles[m].t <= t) a = m; else b = m; }
+  return a + Math.min(.999, (t - candles[a].t) / gran);
+}
+const xOfIndex = i => geo.cw - (geo.len - (i - geo.start)) * step + (geo.bw >> 1);
+const indexAt = x => geo.start + geo.len - Math.ceil((geo.cw - x) / step);
+const priceAt = yy => geo.hi - yy / (geo.priceH - 1) * (geo.hi - geo.lo);
+const yOfPrice = v => Math.round((geo.hi - v) / (geo.hi - geo.lo) * (geo.priceH - 1));
+
+function segment(x1, y1, x2, y2, color){          // demi-droite de (x1,y1) passant par (x2,y2)
+  if (x2 < x1){ [x1, y1, x2, y2] = [x2, y2, x1, y1]; }
+  if (x2 - x1 < 1) return;
+  const m = (y2 - y1) / (x2 - x1);
+  ctx.fillStyle = color;
+  for (let x = Math.max(0, Math.round(x1)); x < geo.plotW; x++){
+    const a = y1 + m * (x - x1), b = a + m;
+    const lo = Math.max(0, Math.min(a, b)), hi = Math.min(geo.priceH - 1, Math.max(a, b));
+    if (hi >= lo) ctx.fillRect(x, Math.round(lo), 1, Math.max(1, Math.round(hi - lo)));
+  }
+}
+function drawLines(){
+  for (const l of lines[symbol] || []){
+    if (l.type === "h"){
+      const yy = yOfPrice(l.p);
+      if (yy < 0 || yy >= geo.priceH) continue;
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, yy, geo.plotW, 1);
+      ctx.fillRect(geo.plotW + 1, yy - 4, geo.axis - 1, 9);
+      text(l.p.toFixed(Math.min(decimals, 4)), geo.plotW + 3, yy - 2, "#0f0f1b");
+    } else segment(xOfIndex(timeIndex(l.t1)), yOfPrice(l.p1), xOfIndex(timeIndex(l.t2)), yOfPrice(l.p2), "#ffffff");
+  }
+  if (pending){ ctx.fillStyle = COL.line; ctx.fillRect(Math.round(xOfIndex(timeIndex(pending.t))) - 2, yOfPrice(pending.p) - 2, 5, 5); }
+}
+
+// bougie visée par le réticule
+function crossIndex(){
+  if (!cross || !candles.length) return -1;
+  return Math.max(0, Math.min(candles.length - 1, Math.round(timeIndex(cross.t))));
+}
+function drawCross(H){
+  const read = $("read"), i = crossIndex();
+  if (i < 0){ read.style.display = "none"; return; }
+  const x = Math.round(xOfIndex(i)), yy = yOfPrice(cross.p);
+  if (x >= 0 && x < geo.plotW){ ctx.fillStyle = "#ffffff"; for (let v = 0; v < H - 10; v += 3) ctx.fillRect(x, v, 1, 2); }
+  if (yy >= 0 && yy < geo.priceH){
+    hline(yy, geo.plotW, "#ffffff", 4);
+    ctx.fillStyle = "#e8f0ff"; ctx.fillRect(geo.plotW + 1, yy - 4, geo.axis - 1, 9);
+    text(cross.p.toFixed(Math.min(decimals, 4)), geo.plotW + 3, yy - 2, "#0f0f1b");
+  }
+  const k = candles[i], f = v => v == null ? "-" : v.toFixed(decimals);
+  const rows = [[(gran >= 3600 ? jour(k.t) + " " : "") + (gran >= 86400 ? "" : hhmm(k.t)), "#ffd86b"],
+    ["O " + f(k.o) + "  H " + f(k.h)], ["B " + f(k.l) + "  C " + f(k.c)]];
+  const L = analyse(candles, cfg).L;
+  cfg.ma.forEach((m, j) => { if (m.on) rows.push(["TEMA " + m.p + " : " + f(L[j][i]), m.c]); });
+  for (const id of IND.on){
+    if (["fib", "sd", "fvg", "ob"].includes(id)) continue;
+    if (id === "ms"){
+      const t = structure(candles, val("ms", "n")).trend[i];
+      rows.push(["Structure : " + (t > 0 ? "haussière" : t < 0 ? "baissière" : "-"), col(id)]); continue;
+    }
+    const d = compute(id, candles), n = v => v == null ? "-" : id === "vol" ? v : short(v);
+    const t = id === "bb" ? `${n(d.u[i])} / ${n(d.m[i])} / ${n(d.d[i])}`
+      : id === "ichi" ? `T ${n(d.t[i])}  K ${n(d.k[i])}  A ${n(d.a[i - d.shift])}  B ${n(d.b[i - d.shift])}`
+      : id === "macd" ? `${n(d.main[i])} / ${n(d.sig[i])}`
+      : id === "stoch" ? `${n(d.K[i])} / ${n(d.D[i])}`
+      : id === "adx" ? `${n(d.adx[i])}  +${n(d.p[i])}  -${n(d.m[i])}` : n(d[i]);
+    rows.push([byId[id].name + " : " + t, col(id)]);
+  }
+  read.replaceChildren(...rows.map(([t, c]) => { const e = el("div", {textContent:t}); if (c) e.style.color = c; return e; }));
+  read.style.display = "block";
+  const left = x > geo.plotW / 2;
+  read.style.left = left ? "6px" : "auto"; read.style.right = left ? "auto" : geo.axis * PIX + 4 + "px";
+}
+
+// ---- Gestes : glisser, pincer, appui long, lignes ----
+const pts = new Map();
+let gest = null, holdT = null;
+const pos = e => { const r = cv.getBoundingClientRect(); return {x:(e.clientX - r.left) / PIX, y:(e.clientY - r.top) / PIX}; };
+const setCross = q => { if (geo && candles.length) cross = {t:candles[Math.max(0, Math.min(candles.length - 1, indexAt(q.x)))].t, p:priceAt(Math.max(0, Math.min(geo.priceH - 1, q.y)))}; };
+function zoomTo(s, anchor, x){       // garde la bougie « anchor » sous le point x
+  step = Math.max(2, Math.min(16, Math.round(s)));
+  draw(); if (!geo) return;
+  const t = Math.ceil((geo.plotW - x) / step) - (candles.length - anchor), a = ichiAhead(geo.plotW);
+  offset = t > a ? -t : a - t;
+  draw();
+}
+cv.oncontextmenu = e => e.preventDefault();
+cv.onpointerdown = e => {
+  try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+  const q = pos(e); pts.set(e.pointerId, q); clearTimeout(holdT);
+  if (pts.size === 2 && geo){
+    const [a, b] = [...pts.values()], x = (a.x + b.x) / 2;
+    gest = {type:"pinch", d:Math.hypot(a.x - b.x, a.y - b.y) || 1, s:step, x, anchor:indexAt(x)};
+  } else if (pts.size === 1){
+    const onAxis = geo && q.x >= geo.plotW && q.y < geo.priceH;
+    gest = {type:onAxis ? "axis" : "press", q, o:offset, sc:vScale, sh:vShift};
+    if (!tool && !onAxis) holdT = setTimeout(() => {
+      if (!gest || gest.type !== "press") return;
+      gest.type = "cross"; setCross(q); if (navigator.vibrate) navigator.vibrate(20); draw();
+    }, 400);
+  }
+};
+cv.onpointermove = e => {
+  if (!pts.has(e.pointerId) || !gest) return;
+  const q = pos(e); pts.set(e.pointerId, q);
+  if (gest.type === "pinch"){
+    if (pts.size < 2) return;
+    const [a, b] = [...pts.values()];
+    zoomTo(gest.s * Math.hypot(a.x - b.x, a.y - b.y) / gest.d, gest.anchor, gest.x);
+    return;
+  }
+  if (gest.type === "axis"){
+    if (Math.abs(q.y - gest.q.y) > 2){ gest.moved = true; setScale(gest.sc * Math.exp((q.y - gest.q.y) / 60)); draw(); }
+    return;
+  }
+  if (gest.type === "press" && Math.hypot(q.x - gest.q.x, q.y - gest.q.y) > 4){ clearTimeout(holdT); gest.type = "pan"; }
+  if (gest.type === "pan"){
+    offset = gest.o + Math.round((q.x - gest.q.x) / step);
+    if (manualScale() && geo) vShift = gest.sh + (q.y - gest.q.y) / geo.priceH * vScale;   // échelle manuelle : on déplace aussi en hauteur
+    draw();
+  }
+  else if (gest.type === "cross"){ setCross(q); draw(); }
+};
+cv.onpointerup = cv.onpointercancel = e => {
+  clearTimeout(holdT); pts.delete(e.pointerId);
+  if (!gest) return;
+  if (e.type === "pointerup" && gest.type === "axis" && !gest.moved){        // double appui : retour à l'échelle auto
+    if (Date.now() - lastAxisTap < 400) resetScale();
+    lastAxisTap = Date.now();
+  }
+  if (e.type === "pointerup" && gest.type === "press"){
+    const pane = geo?.panes?.find(p => gest.q.y >= p.top && gest.q.y < p.top + 13);
+    if (pane && gest.q.x < 90) toggleFold("p:" + pane.id);
+    else if (tool) tapTool(gest.q); else if (cross){ cross = null; draw(); }
+  }
+  gest = pts.size ? {type:"done"} : null;
+};
+cv.onwheel = e => {
+  e.preventDefault(); if (!geo) return;
+  const q = pos(e), x = q.x;
+  if (x >= geo.plotW){ setScale(vScale * (e.deltaY < 0 ? .87 : 1.15)); draw(); return; } zoomTo(step + (e.deltaY < 0 ? 1 : -1), indexAt(x), x);
+};
+
+// ---- Lignes, enregistrées par actif ----
+const HELP = {h:"Touche le graphique pour poser une ligne.", t:"Touche deux points de la ligne de tendance.", del:"Touche une ligne pour l'effacer."};
+function setTool(t){
+  tool = tool === t ? null : t; pending = null; cross = null;
+  document.querySelectorAll("[data-tool]").forEach(b => b.classList.toggle("on", b.dataset.tool === tool));
+  $("help").textContent = tool ? HELP[tool] : ""; draw();
+}
+function tapTool(q){
+  if (!geo || !candles.length || q.x >= geo.plotW || q.y >= geo.priceH) return;
+  const list = lines[symbol] ||= [];
+  const t = candles[Math.max(0, Math.min(candles.length - 1, indexAt(q.x)))].t, p = priceAt(q.y);
+  if (tool === "h") list.push({type:"h", p});
+  else if (tool === "t"){
+    if (!pending) pending = {t, p};
+    else if (pending.t !== t){
+      const [a, b] = pending.t < t ? [pending, {t, p}] : [{t, p}, pending];
+      list.push({type:"t", t1:a.t, p1:a.p, t2:b.t, p2:b.p}); pending = null;
+    }
+  } else {
+    const dist = l => {
+      if (l.type === "h") return Math.abs(yOfPrice(l.p) - q.y);
+      const x1 = xOfIndex(timeIndex(l.t1)), x2 = xOfIndex(timeIndex(l.t2)), y1 = yOfPrice(l.p1), y2 = yOfPrice(l.p2);
+      const dx = x2 - x1, dy = y2 - y1, u = Math.max(0, ((q.x - x1) * dx + (q.y - y1) * dy) / (dx * dx + dy * dy || 1));
+      return Math.hypot(q.x - x1 - u * dx, q.y - y1 - u * dy);
+    };
+    let best = -1, d = 12;
+    list.forEach((l, i) => { const v = dist(l); if (v < d){ d = v; best = i; } });
+    if (best >= 0) list.splice(best, 1);
+  }
+  keep("8bpt_lines", lines); draw();
+}
+$("draw").onclick = () => {
+  const bar = $("drawbar"), open = bar.classList.toggle("on");
+  $("draw").classList.toggle("on", open);
+  if (!open && tool) setTool(tool);
+};
+document.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => setTool(b.dataset.tool));
+$("wipe").onclick = () => { if (lines[symbol]?.length && confirm("Effacer toutes les lignes de cet actif ?")){ delete lines[symbol]; keep("8bpt_lines", lines); draw(); } };
+
+// ---- Plein écran ----
+function setFull(on){
+  document.body.classList.toggle("full", on);
+  $("full").classList.toggle("on", on);
+  try {
+    if (on) document.documentElement.requestFullscreen?.()?.catch(() => {});
+    else if (document.fullscreenElement) document.exitFullscreen()?.catch(() => {});
+  } catch (e) {}
+  draw();
+}
+$("full").onclick = () => setFull(!document.body.classList.contains("full"));
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && document.body.classList.contains("full")) setFull(false); });
+
+// ---- Modèles d'indicateurs ----
+let models = store("8bpt_models", []);
+const copy = o => JSON.parse(JSON.stringify(o));
+function renderModels(){
+  $("models").replaceChildren(...models.map((m, i) => {
+    const load = el("button", {textContent:m.name, className:"load"}), del = el("button", {textContent:"×", ariaLabel:"Supprimer " + m.name});
+    load.onclick = () => loadModel(m);
+    del.onclick = () => { if (confirm("Supprimer le modèle « " + m.name + " » ?")){ models.splice(i, 1); keep("8bpt_models", models); renderModels(); } };
+    return el("div", {className:"line"}, load, del);
+  }));
+}
+function loadModel(m){
+  IND = copy({on:m.ind.on.filter(i => byId[i]), v:m.ind.v, c:m.ind.c}); saveInd();
+  cfg.ma = copy(m.ma); keep("8bpt_" + gran, cfg);
+  loadCfg(); renderInd(); startTicks(); startWatchers(); draw();
+  $("indmsg").textContent = "Modèle « " + m.name + " » chargé sur " + TF[gran] + ".";
+}
+$("msave").onclick = () => {
+  const name = $("mname").value.trim() || "Modèle " + (models.length + 1);
+  const m = {name, ind:copy(IND), ma:copy(cfg.ma)}, i = models.findIndex(x => x.name === name);
+  if (i >= 0) models[i] = m; else models.push(m);
+  keep("8bpt_models", models); renderModels(); $("mname").value = "";
+  $("indmsg").textContent = "Modèle « " + name + " » enregistré.";
+};
+
+// ---- Journal des signaux et résultats ----
+const HORIZON = 20;
+let journal = store("8bpt_journal", []);
+const dirOf = sym => /^BOOM/.test(sym) ? 1 : /^CRASH/.test(sym) ? -1 : 0;
+const nameOf = sym => [...$("sym").options].find(o => o.value === sym)?.text || sym;
+function record(list, i, dir, g, c, sym = symbol){
+  const t = list[i].t, params = c.ma.map(m => m.p).join("/");
+  if (journal.some(e => e.sym === sym && e.g === g && e.t === t && e.dir === dir && e.params === params)) return;
+  journal.unshift({sym, name:nameOf(sym), g, t, dir, params, filt:G.filt, res:null});
+  if (journal.length > 500) journal.length = 500;
+  keep("8bpt_journal", journal); renderJournal();
+}
+// vérifie les signaux en attente quand HORIZON bougies closes les suivent
+function resolve(list, g, sym = symbol){
+  const todo = journal.filter(e => e.res === null && e.sym === sym && e.g === g);
+  if (!todo.length || list.length < HORIZON + 2) return;
+  const dir = dirOf(sym), spk = dir ? spikeList(list, dir) : [];
+  let base = null, changed = false;
+  for (const e of todo){
+    const i = list.findIndex(k => k.t === e.t);
+    if (i < 0){ if (e.t < list[0].t){ e.res = "perdu"; changed = true; } continue; }
+    if (i + HORIZON > list.length - 2) continue;       // la dernière bougie est encore ouverte
+    changed = true;
+    if (e.dir !== dir){ e.res = "hors"; continue; }
+    if (base === null){   // part des bougies quelconques suivies d'un spike
+      let n = 0, hit = 0;
+      for (let j = 15; j + HORIZON <= list.length - 2; j++){ n++; if (spk.slice(j + 1, j + 1 + HORIZON).some(Boolean)) hit++; }
+      base = n ? hit / n : 0;
+    }
+    const k = spk.slice(i + 1, i + 1 + HORIZON).indexOf(true);
+    e.res = k >= 0 ? "oui" : "non"; e.after = k + 1; e.base = base;
+  }
+  if (changed){ keep("8bpt_journal", journal); renderJournal(); }
+}
+function renderJournal(){
+  const groups = {};
+  for (const e of journal) if (e.res === "oui" || e.res === "non") (groups[`${e.name} ${TF[e.g]} · TEMA ${e.params}`] ||= []).push(e);
+  const pct = x => (100 * x).toFixed(0) + " %";
+  $("jstats").replaceChildren(...Object.entries(groups).map(([title, a]) => {
+    const hit = a.filter(e => e.res === "oui").length / a.length, base = a.reduce((s, e) => s + e.base, 0) / a.length;
+    const box = el("div", {className:"stats"});
+    stats(box, [["Signaux vérifiés", a.length], ["Suivis d'un spike", pct(hit)], ["Au hasard", pct(base)],
+      ["Avantage (×1,00 = hasard)", base ? "×" + (hit / base).toFixed(2) : "-"], ["Fiabilité", a.length < 100 ? "trop peu de signaux" : "indicative"]]);
+    const g = el("div", {}, el("b", {textContent:title, className:"ftitle"}), box);
+    g.dataset.fold = "j:" + title; foldable(g);
+    return g;
+  }));
+  if (!$("jstats").children.length) $("jstats").append(el("p", {className:"note", textContent:"Aucun signal vérifié pour l'instant."}));
+  $("log").replaceChildren(...journal.slice(0, 60).map(e => {
+    const res = e.res === "oui" ? `✔ spike après ${e.after} bougie(s)` : e.res === "non" ? `✘ pas de spike en ${HORIZON} bougies`
+      : e.res === "hors" ? "hors mesure (sens opposé aux spikes)" : e.res === "perdu" ? "non vérifiable (trop ancien)" : "en attente";
+    const li = el("li", {textContent:`${e.dir > 0 ? "▲ BULL" : "▼ CRASH"}  ${e.name}  ${TF[e.g]}  ${p2(new Date(e.t * 1000).getDate())}.${p2(new Date(e.t * 1000).getMonth() + 1)} ${hhmm(e.t)}`}, el("small", {textContent:res}));
+    li.style.color = e.dir > 0 ? COL.up : COL.down;
+    return li;
+  }));
+}
+$("jclear").onclick = () => { if (journal.length && confirm("Effacer tout le journal ?")){ journal = []; keep("8bpt_journal", journal); renderJournal(); } };
+
+// ---- V10 : FVG et order blocks ----
+function fvgs(L, force, max){
+  const tr = trueRange(L), out = [], last = L.length - 2;
+  let sum = 0;
+  for (let i = 0; i <= last; i++){
+    for (const z of out){                       // zones déjà connues : comblées ou touchées ?
+      if (z.dead) continue;
+      if (z.dir > 0 ? L[i].l <= z.lo : L[i].h >= z.hi) z.dead = true;
+      else if (z.dir > 0 ? L[i].l < z.hi : L[i].h > z.lo) z.tested = true;
+    }
+    if (i >= 15){
+      const atr = sum / 14, a = L[i-2], k = L[i];        // écart entre la 1re et la 3e bougie
+      if (k.l - a.h >= force * atr && k.l > a.h) out.push({dir:1, from:i - 2, lo:a.h, hi:k.l, tested:false, dead:false});
+      if (a.l - k.h >= force * atr && a.l > k.h) out.push({dir:-1, from:i - 2, lo:k.h, hi:a.l, tested:false, dead:false});
+    }
+    sum += tr[i]; if (i >= 14) sum -= tr[i-14];
+  }
+  return [1, -1].flatMap(d => out.filter(z => !z.dead && z.dir === d).slice(-max));
+}
+// dernière bougie contraire avant le mouvement qui a cassé la structure
+function orderBlocks(L, n, max){
+  const last = L.length - 2, out = [];
+  for (const e of structure(L, n).events){
+    let m = e.from;
+    for (let j = e.from; j < e.to; j++) if (e.dir > 0 ? L[j].l < L[m].l : L[j].h > L[m].h) m = j;
+    let ob = m;
+    for (let j = m; j >= e.from; j--) if ((L[j].c - L[j].o) * e.dir < 0){ ob = j; break; }
+    if (out.some(z => z.from === ob && z.dir === e.dir)) continue;
+    const z = {dir:e.dir, from:ob, known:e.to, lo:L[ob].l, hi:L[ob].h, tested:false, dead:false};
+    for (let j = e.to + 1; j <= last; j++){
+      if (z.dir > 0 ? L[j].c < z.lo : L[j].c > z.hi){ z.dead = true; break; }
+      if (z.dir > 0 ? L[j].l <= z.hi : L[j].h >= z.lo) z.tested = true;
+    }
+    out.push(z);
+  }
+  return [1, -1].flatMap(d => out.filter(z => !z.dead && z.dir === d).slice(-max));
+}
+function drawBoxes(list, name, y, P, dashed){
+  const {view, start, plotW, cw} = P;
+  for (const z of list){
+    if (z.from >= start + view.length) continue;
+    const x = Math.max(0, Math.round(cw - (view.length - (z.from - start)) * step)), top = y(z.hi), h = Math.max(2, y(z.lo) - top);
+    const color = z.dir > 0 ? COL.up : COL.down;
+    ctx.fillStyle = color;
+    ctx.globalAlpha = z.tested ? .05 : .11; ctx.fillRect(x, top, plotW - x, h);
+    ctx.globalAlpha = z.tested ? .5 : 1;
+    for (let v = x; v < plotW; v += dashed ? 6 : 1){ const w = dashed ? 3 : 1; ctx.fillRect(v, top, w, 1); ctx.fillRect(v, top + h - 1, w, 1); }
+    ctx.fillRect(x, top, 1, h);
+    text(name, Math.min(x + 2, plotW - name.length * 4), top + (h >= 7 ? (h - 5) >> 1 : -6), color);
+    ctx.globalAlpha = 1;
+  }
+}
+
+// ---- V10 : échelle verticale ----
+let vScale = 1, vShift = 0, lastAxisTap = 0;
+const manualScale = () => vScale !== 1 || vShift !== 0;
+function resetScale(){ vScale = 1; vShift = 0; draw(); }
+const setScale = s => { vScale = Math.max(.02, Math.min(20, s)); };
+$("auto").onclick = resetScale;
+
+// ---- V10 : scanner Boom / Crash ----
+let scan = {tf:60, live:false};
+try { scan = {...scan, ...JSON.parse(localStorage.getItem("8bpt_scan"))}; } catch (e) {}
+const saveScan = () => { try { localStorage.setItem("8bpt_scan", JSON.stringify(scan)); } catch (e) {} };
+let sc = null;           // connexion en cours
+const scanSymbols = () => [...$("sym").options].map(o => o.value).filter(v => /^(BOOM|CRASH)/.test(v))
+  .sort((a, b) => a.localeCompare(b, "fr", {numeric:true}));
+const scanWanted = () => scan.live || $("v-scan").classList.contains("on");
+
+function stopScan(){
+  if (!sc) return;
+  clearInterval(sc.ping); clearTimeout(sc.retry);
+  if (sc.sock){ sc.sock.onopen = sc.sock.onmessage = sc.sock.onclose = null; sc.sock.close(); }
+  sc = null;
+}
+function startScan(){
+  stopScan();
+  if (!scanWanted()){ renderScan(); return; }
+  const g = scan.tf, syms = scanSymbols(), rows = syms.map(s => ({sym:s, list:[], err:false}));
+  const me = sc = {rows, g, sock:null, seen:Date.now()};
+  const open = () => {
+    const sock = me.sock = new WebSocket(URL_WS); me.seen = Date.now();
+    sock.onopen = () => syms.forEach((s, i) => sock.send(JSON.stringify(
+      {ticks_history:s, end:"latest", count:300, style:"candles", granularity:g, subscribe:1, req_id:i + 1})));
+    sock.onmessage = e => {
+      me.seen = Date.now();
+      const m = JSON.parse(e.data);
+      const r = rows[m.req_id - 1] || rows.find(x => x.sym === (m.ohlc?.symbol || m.ohlc?.underlying_symbol));
+      if (!r) return;
+      if (m.error){ r.err = true; return renderScanSoon(); }
+      if (m.msg_type === "candles"){ r.err = false; r.list = m.candles.map(c => toCandle(c, c.epoch)); resolve(r.list, g, r.sym); }
+      else if (m.msg_type === "ohlc" && r.list.length){
+        const k = toCandle(m.ohlc, m.ohlc.open_time), last = r.list[r.list.length - 1];
+        if (k.t === last.t) r.list[r.list.length - 1] = k;
+        else if (k.t > last.t){
+          scanClosed(r, g);
+          r.list.push(k); if (r.list.length > 500) r.list.shift();
+          resolve(r.list, g, r.sym);
+        }
+      } else return;
+      renderScanSoon();
+    };
+    sock.onclose = () => { me.retry = setTimeout(open, 5000); };
+  };
+  me.ping = setInterval(() => {
+    if (Date.now() - me.seen > 30000){ me.seen = Date.now(); me.sock.close(); }
+    else if (me.sock.readyState === 1) me.sock.send(JSON.stringify({ping:1}));
+  }, 10000);
+  open(); renderScan();
+}
+// une bougie vient de clôturer sur un actif surveillé
+function scanClosed(r, g){
+  const c = readCfg(g), i = r.list.length - 1, d = analyse(r.list, c, r.sym).sig[i];
+  if (!d) return;
+  record(r.list, i, d, g, c, r.sym);
+  if (!scan.live) return;
+  // l'actif affiché a déjà ses propres alertes
+  if (r.sym === symbol && ((g === gran && cfg.alert) || G.w[g])) return;
+  notify(d, g, r.sym);
+}
+let scanT = null;
+const renderScanSoon = () => { scanT ||= setTimeout(() => { scanT = null; renderScan(); }, 400); };
+function renderScan(){
+  if (!$("v-scan").classList.contains("on")) return;
+  document.querySelectorAll("[data-stf]").forEach(b => b.classList.toggle("on", +b.dataset.stf === scan.tf));
+  $("slive").checked = scan.live;
+  const rows = (sc?.rows || []).map(r => {
+    const out = {sym:r.sym, age:Infinity, dir:0, spike:null, price:null, err:r.err};
+    if (r.list.length > 2){
+      const closed = r.list.length - 2, sig = analyse(r.list, readCfg(sc.g), r.sym).sig;
+      for (let i = closed; i >= 0; i--) if (sig[i]){ out.age = closed - i; out.dir = sig[i]; break; }
+      const sp = spikeList(r.list, dirOf(r.sym));
+      for (let i = sp.length - 1; i >= 0; i--) if (sp[i]){ out.spike = sp.length - 1 - i; break; }
+      out.price = r.list[r.list.length - 1].c;
+    }
+    return out;
+  }).sort((a, b) => a.age - b.age);
+  $("scanlist").replaceChildren(...rows.map(r => {
+    const fresh = r.age <= 3;
+    const state = r.err ? "indisponible" : r.price === null ? "chargement..." : !r.dir ? "aucun signal récent"
+      : `${r.dir > 0 ? "▲ BULL" : "▼ CRASH"} ${r.age ? "il y a " + r.age + " bougie" + (r.age > 1 ? "s" : "") : "à l'instant"}`;
+    const b = el("button", {className:"srow" + (fresh ? " fresh" : "")},
+      el("span", {}, el("b", {textContent:nameOf(r.sym).replace(" Index", "")}), el("small", {textContent:state})),
+      el("span", {}, el("b", {textContent:r.price === null ? "" : r.price.toFixed(pips[r.sym] ?? 3)}),
+        el("small", {textContent:r.price === null ? "" : r.spike === null ? "pas de spike récent" : "spike : " + r.spike + " bougie" + (r.spike > 1 ? "s" : "")})));
+    if (fresh) b.style.borderColor = r.dir > 0 ? COL.up : COL.down;
+    if (r.dir) b.querySelector("small").style.color = r.dir > 0 ? COL.up : COL.down;
+    b.onclick = () => openOnChart(r.sym, sc.g);
+    return b;
+  }));
+  if (!rows.length) $("scanlist").append(el("p", {className:"note", textContent:"En attente de la liste des actifs Boom et Crash..."}));
+}
+function openOnChart(sym, g){
+  $("sym").value = sym; symbol = sym; decimals = pips[sym] ?? 3;
+  try { localStorage.setItem("8bpt_sym", sym); } catch (e) {}
+  $("bt").replaceChildren(); $("toast").style.display = "none";
+  gran = g; document.querySelectorAll("[data-g]").forEach(o => o.classList.toggle("on", +o.dataset.g === g));
+  loadCfg(); reload();
+  document.querySelector('[data-v="chart"]').click();
+}
+document.querySelectorAll("[data-stf]").forEach(b => b.onclick = () => { scan.tf = +b.dataset.stf; saveScan(); startScan(); });
+$("slive").onchange = e => { scan.live = e.target.checked; saveScan(); startScan(); };
+
+try { const s = localStorage.getItem("8bpt_sym"); if (s){ symbol = s; if (![...$("sym").options].some(o => o.value === s)) $("sym").add(new Option(s, s)); } } catch (e) {}
+$("sym").value = symbol;
+document.querySelectorAll("[data-fold]").forEach(foldable); applyFold();
+loadCfg(); renderInd(); renderModels(); renderJournal();
+new ResizeObserver(draw).observe($("box"));
+connect(); startWatchers(); startTicks();
+</script>
+</body>
+</html>
